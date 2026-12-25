@@ -133,11 +133,11 @@
     filter:drop-shadow(0 5px 4px #3d2e2159); pointer-events:none;
   }
   .hero-party i {
-    width:32%; max-width:148px; aspect-ratio:224/330;
-    background:url("../../assets/rescue/party.webp") 3% 49% / 685.714% 310.303% no-repeat;
+    width:32%; max-width:124px; aspect-ratio:224/420;
+    background:url("../../assets/rescue/upright.webp") 16.1% 49.3% / 549.107% 304.286% no-repeat;
   }
-  .hero-party i:nth-child(2) { background-position:3% .3%; transform:translateY(5%); }
-  .hero-party i:last-child { background-position:3% 97%; }
+  .hero-party i:nth-child(2) { background-position:16.1% 0%; transform:translateY(5%); }
+  .hero-party i:last-child { background-position:16.1% 99.4%; }
   #rescueStats { color:#286450; font-weight:bold; }
   @media (max-width: 900px) {
     .hero, .featured-rescue { grid-template-columns: 1fr; }
@@ -149,7 +149,7 @@
     .hero h1 { font-size: 21px; }
   }
   @media(max-width:800px) {
-    .hero-party { width:min(90%,365px); top:14px; height:177px; right:50%; transform:translateX(50%); }
+    .hero-party { width:min(90%,290px); top:14px; height:177px; right:50%; transform:translateX(50%); }
     .hero { padding-top:215px; background:linear-gradient(transparent 145px,#fffaf0 220px),url("../../assets/rescue/garden.webp") center top / 100% auto no-repeat, #fffaf0; }
     .hero > div:first-child { max-width:none; }
   }

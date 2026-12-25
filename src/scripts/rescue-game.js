@@ -51,6 +51,24 @@
     }
   };
 
+  // One complete left/right cycle advances 72 world units. Collisions and
+  // joystick speed affect the gait through distance, never through wall time.
+  function advanceGait(g, distance, dt, leader) {
+    const moving = distance > .01;
+    const prev = g.walkPhase || 0;
+    const next = prev + distance / 72;
+    if (leader && Math.floor(next * 2) !== Math.floor(prev * 2) && !g.stepDelay) {
+      playSound('step');
+      g.stepDelay = .11;
+    }
+    g.walkPhase = next % 1;
+    g.stepDelay = Math.max(0, (g.stepDelay || 0) - dt);
+    const mix = g.walkMix || 0;
+    const target = moving ? Math.min(1, distance / dt / 70) : 0;
+    g.walkMix = mix + (target - mix) * (1 - Math.exp(-dt * (moving ? 29 : 23)));
+    if (g.walkMix < .015) g.walkMix = g.walkPhase = 0;
+  }
+
   function playSound(name) {
     window.RescueSound?.play(name);
   }
@@ -717,7 +735,10 @@
         { id: 'secretary', x: startX + 55, y: startY + 44, r: 16, facing: Math.PI / 2, speed: 0, phase: 4.2 }
       ];
       const girlsById = {};
-      girls.forEach((g) => { girlsById[g.id] = g; });
+      girls.forEach((g) => {
+        girlsById[g.id] = g;
+        g.walkPhase = g.walkMix = g.stepDelay = 0;
+      });
 
       state = {
         elapsed: 0,
@@ -727,8 +748,6 @@
         girlsById,
         trail: buildSeededTrail(startX, startY, 0, -1),
         atStart: true,
-        stepDistAcc: 0,
-        stepCooldown: 0,
         cooldowns: { yigao: 0, yiyi: 0, secretary: 0 },
         scanTimer: 0,
         speedTimer: 0,
@@ -908,7 +927,15 @@
         const f = tr.length > 1 ? Math.atan2(tr[0].y - tr[1].y, tr[0].x - tr[1].x) : -Math.PI / 2;
         return { x: tr[0].x, y: tr[0].y, facing: f, idx: 0 };
       }
-      let acc = 0;
+      // Include the live segment between samples so companions do not pause
+      // on alternate frames when the leader moves less than 4px per update.
+      const lead = state.girlsById[state.leader];
+      let acc = Math.hypot(lead.x - tr[0].x, lead.y - tr[0].y);
+      if (targetDist < acc) {
+        const t = targetDist / acc;
+        return { x: lead.x + (tr[0].x - lead.x) * t, y: lead.y + (tr[0].y - lead.y) * t,
+          facing: lead.facing, idx: 0 };
+      }
       for (let i = 0; i < tr.length - 1; i++) {
         const a = tr[i];
         const b = tr[i + 1];
@@ -950,7 +977,7 @@
       const dx = aimX - ent.x;
       const dy = aimY - ent.y;
       const d = Math.hypot(dx, dy);
-      if (d <= 2.5) return 0;
+      if (d <= (ent.walkPhase !== undefined ? .15 : 2.5)) return 0;
       const prevX = ent.x;
       const prevY = ent.y;
       const step = Math.min(d, maxStep);
@@ -991,6 +1018,7 @@
       leader.y = sp.y;
       leader.facing = -Math.PI / 2;
       leader.speed = 0;
+      for (const g of state.girls) g.walkPhase = g.walkMix = g.stepDelay = 0;
 
       state.atStart = false;
       state.trail = buildSeededTrail(sp.x, sp.y, 0, -1);
@@ -1225,7 +1253,6 @@
       if (state.autoStaggerTimer > 0) state.autoStaggerTimer = Math.max(0, state.autoStaggerTimer - dt);
       if (state.warnHintCooldown > 0) state.warnHintCooldown = Math.max(0, state.warnHintCooldown - dt);
       if (state.gateHintCooldown > 0) state.gateHintCooldown = Math.max(0, state.gateHintCooldown - dt);
-      if (state.stepCooldown > 0) state.stepCooldown = Math.max(0, state.stepCooldown - dt);
 
       // 2. 领队移动、开门与步伐音效节流
       const leader = state.girlsById[state.leader];
@@ -1257,17 +1284,6 @@
         leader.speed = actualDist / Math.max(dt, 0.001);
         leader.facing = Math.atan2(mv.y, mv.x);
 
-        // 按实际移动距离与最小间隔双节流播放步伐音效
-        if (actualDist > 0.2) {
-          state.stepDistAcc += actualDist;
-          const strideLen = state.speedTimer > 0 ? 46 : 42;
-          if (state.stepDistAcc >= strideLen && state.stepCooldown <= 0) {
-            state.stepDistAcc = 0;
-            state.stepCooldown = state.speedTimer > 0 ? 0.16 : 0.22;
-            playSound('step');
-          }
-        }
-
         const head = state.trail[0];
         if (!head || Math.hypot(leader.x - head.x, leader.y - head.y) >= 4) {
           state.trail.unshift({ x: leader.x, y: leader.y });
@@ -1275,7 +1291,6 @@
         }
       } else {
         leader.speed = 0;
-        state.stepDistAcc = 0;
         const rg = world.roseGarden;
         if (!state.gateOpen && state.key.collected &&
             Math.hypot(leader.x - rg.gateX, leader.y - (rg.y + rg.h)) < 58) {
@@ -1284,6 +1299,8 @@
           showBanner('★ 金钥匙打开了玫瑰园栅栏门！', state.leader);
         }
       }
+
+      advanceGait(leader, leader.speed * dt, dt, true);
 
       // 3. 两名伙伴沿领队路径平滑绕障跟随
       const followerSpeedMax = moveSpeed * 1.32;
@@ -1299,6 +1316,7 @@
         }
         const moved = steerAlongTrail(comp, target, followerSpeedMax * dt);
         comp.speed = moved / Math.max(dt, 0.001);
+        advanceGait(comp, moved, dt, false);
       }
 
       // 4. 拾取金钥匙与可选宝石

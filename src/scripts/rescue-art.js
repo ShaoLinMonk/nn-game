@@ -22,7 +22,7 @@
   }
   const garden = loadArt('garden');
   const props = loadArt('props');
-  const partySheet = loadArt('party');
+  const partySheet = loadArt('upright');
   const animals = loadArt('animals');
   const hedgeCache = new WeakMap();
 
@@ -601,14 +601,88 @@
   }
 
   // ============================================================================
-  // 图集每行一位角色，每两个相邻姿势依次对应正面、侧面和背面。
+  // 图集每行一位角色，三列依次对应正面、侧面和背面。
   const GIRL_STYLE = {
     yigao: { scale: .95, row: 0 },
     yiyi: { scale: 1.04, row: 1 },
     secretary: { scale: 1, row: 2 }
   };
-  const frameCenters = [150, 399, 655, 890, 1140, 1383];
-  const frameTops = [2, 338, 673];
+  // Anchor each view at the hips. Keep the same face and hair throughout a
+  // stride; the knees, ankles and sole contact are animated independently.
+  // Pixel anchors: centre of pelvis, top of frame, hem, shoe contact.
+  const views = [
+    [[274, 5, 272, 414], [616, 5, 272, 414], [954, 5, 272, 414]],
+    [[274, 425, 696, 838], [625, 425, 696, 838], [954, 425, 696, 838]],
+    [[274, 854, 1135, 1268], [620, 854, 1135, 1268], [954, 854, 1135, 1268]]
+  ];
+  const shoeRects = [
+    [[275, 375, 39, 39], [587, 373, 72, 41], [954, 377, 39, 37]],
+    [[275, 810, 42, 28], [595, 807, 71, 31], [954, 811, 42, 27]],
+    [[275, 1234, 36, 34], [590, 1231, 69, 37], [954, 1236, 37, 32]]
+  ];
+  // The shoulder stays on the hip axis. Swing the sleeve about the shoulder,
+  // leaving the neck and the line of sight independent of stride.
+  const arms = [[588,137,40,137], [596,568,43,129], [586,993,44,132]];
+  function drawSleeve(ctx, row, stride, far) {
+    const [x,y,w,h] = arms[row];
+    ctx.save();
+    ctx.translate(far ? 2 : -1.5, -51);
+    ctx.rotate((far ? -1 : 1) * stride * .48);
+    ctx.beginPath();
+    ctx.roundRect(-4, -2, 8, 19.5, 3.6);
+    ctx.roundRect(-2.3, 16.4, 4.6, 7.8, 2.2);
+    ctx.clip();
+    ctx.drawImage(partySheet, x, y, w, h, -w / 10, -2, w / 5, h / 5);
+    ctx.restore();
+  }
+
+  function drawLeg(ctx, row, side, back, sign, phase, mix, rise) {
+    const u = (phase + (sign < 0 ? .5 : 0)) % 1;
+    // Support foot travels backwards at ground speed; the free foot lifts
+    // through a curved recovery arc before the next heel strike.
+    const swing = Math.max(0, 2 * u - 1);
+    const reach = mix * (u < .5 ? 1 - 4 * u : -Math.cos(Math.PI * swing));
+    const lift = mix * Math.sin(Math.PI * swing) * (1.15 - .48 * swing);
+    const jeans = row === 1;
+    const hipX = side ? 0 : sign * (jeans ? 5 : 4.4);
+    const hipY = (jeans ? -31 : -27) - rise;
+    const ankleX = side ? sign * 1.1 + reach * 14 : sign * (jeans ? 5.8 : 5.3);
+    const ankleY = -4 - lift * (side ? 7 : 4.8) + (side ? 0 : reach * (back ? -3 : 3));
+    const kneeX = (hipX + ankleX) / 2 + (side ? 1.2 * (1 - Math.abs(reach)) + 5.3 * lift : 0);
+    const kneeY = (hipY + ankleY) / 2 - (side ? reach * 2.5 : lift);
+    ctx.save();
+    ctx.lineJoin = ctx.lineCap = 'round';
+    const outline = jeans ? '#302939' : '#673b32';
+    function limb(width, color) {
+      ctx.lineWidth = width;
+      ctx.strokeStyle = color;
+      ctx.beginPath();
+      ctx.moveTo(hipX, hipY);
+      ctx.lineTo(kneeX, kneeY);
+      ctx.lineTo(ankleX, ankleY - (jeans ? 3 : 0));
+      ctx.stroke();
+    }
+    limb(jeans ? 11 : 6.6, outline);
+    const shade = ctx.createLinearGradient(0, hipY, 0, ankleY);
+    shade.addColorStop(0, jeans ? '#313049' : '#cf8669');
+    shade.addColorStop(.55, jeans ? '#535670' : '#ffcfab');
+    shade.addColorStop(1, jeans ? '#464760' : '#ffe2c4');
+    limb(jeans ? 9.3 : 5, shade);
+    ctx.strokeStyle = jeans ? '#88879a' : '#fff6e8';
+    ctx.lineWidth = jeans ? 1 : 5;
+    ctx.beginPath();
+    ctx.moveTo(jeans ? hipX + 2 : ankleX, jeans ? hipY : ankleY);
+    ctx.lineTo(jeans ? kneeX + 2 : ankleX + (kneeX - ankleX) * .33, jeans ? kneeY : ankleY - 3);
+    if (jeans) ctx.lineTo(ankleX + 2, ankleY - 2);
+    ctx.stroke();
+
+    ctx.translate(ankleX, ankleY);
+    if (side) ctx.rotate(.55 * lift - .10 * reach);
+    if (!side && sign < 0) ctx.scale(-1, 1);
+    const [sx, sy, sw, sh] = shoeRects[row][back ? 2 : side ? 1 : 0];
+    ctx.drawImage(partySheet, sx, sy, sw, sh, -5, -4, side ? 14 : 10, 8);
+    ctx.restore();
+  }
 
   function drawGirl(ctx, g, opts) {
     const st = GIRL_STYLE[g.id];
@@ -620,9 +694,11 @@
 
     if (invuln && Math.floor(time * 12) % 2 === 0) return; // 短暂无敌闪烁反馈
 
-    const moving = g.speed > 12;
-    const stride = moving ? Math.sin(time * (speedBoost ? 17 : 12) + g.phase) : 0;
-    const bob = moving ? Math.abs(stride) * 3.5 : Math.sin(time * 2.5 + g.phase) * 1.0;
+    const phase = g.walkPhase || 0;
+    const mix = g.walkMix || 0;
+    const stride = Math.cos(phase * Math.PI * 2) * mix;
+    const bob = (1 - Math.cos(phase * Math.PI * 4)) * .93 * mix
+      + Math.sin(time * 2.5 + g.phase) * .38 * (1 - mix);
 
     // 判断朝向：北（背对镜头，与参考图 A 一致）、南（正对镜头）、西/东（侧面）
     const dx = Math.cos(g.facing);
@@ -654,18 +730,29 @@
       ctx.globalAlpha = 0.46;
     }
 
-    shadow(ctx, 3, 3, 24, 10);
+    shadow(ctx, 1, 1, 19, 6);
     ctx.scale(st.scale, st.scale);
-    ctx.translate(0, -bob);
-
     if (flipX) ctx.scale(-1, 1);
+    const far = isSide || (isBack ? -stride : stride) > 0 ? -1 : 1;
+    drawLeg(ctx, st.row, isSide, isBack, far, phase, mix, bob);
+    drawLeg(ctx, st.row, isSide, isBack, -far, phase, mix, bob);
 
-    const pose = moving && stride > 0 ? 1 : 0;
-    const frame = (isBack ? 4 : isSide ? 2 : 0) + pose;
-    // 正面两帧的迈步脚相同，镜像交替步伐。
-    if (isFront && pose) ctx.scale(-1, 1);
-    ctx.drawImage(partySheet, frameCenters[frame] - 112, frameTops[st.row],
-      224, 330, -28, -79, 56, 82.5);
+    const [center, top, hem, sole] = views[st.row][isBack ? 2 : isSide ? 1 : 0];
+    const unit = 82 / (sole - top);
+    const sway = Math.sin(phase * Math.PI * 2) * mix;
+    ctx.translate(isSide ? 0 : .8 * sway, -bob);
+    ctx.translate(0, -24);
+    if (!isSide) ctx.rotate(sway * .012);
+    ctx.translate(0, 24);
+    if (isSide && mix > 0) drawSleeve(ctx, st.row, stride, true);
+    ctx.drawImage(partySheet, center - 114, top, 228, hem - top,
+      -114 * unit, -82, 228 * unit, (hem - top) * unit);
+    if (isSide && mix > 0) {
+      // Cover the resting hand with the colour of the garment below it.
+      ctx.fillStyle = ['#45485c', '#4b4c62', '#44304a'][st.row];
+      ctx.fillRect(-4, -34, 5, st.row === 2 ? 6.5 : 5.9);
+      drawSleeve(ctx, st.row, stride, false);
+    }
     ctx.restore();
 
     // 5. 领队头顶醒目黄色箭头 `▼`（严格对应文档与参考图 A：开局操控橙衣依高，头顶黄色箭头）
