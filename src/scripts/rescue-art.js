@@ -16,401 +16,84 @@
   }
 
   // 预烘焙静态地面（草坪、石板花瓣路、安全屋小院地砖、喷泉广场纹理），保证 60fps 丝滑运行
-  function bakeGroundCanvas(world) {
-    const c = document.createElement('canvas');
-    c.width = world.width;
-    c.height = world.height;
-    const g = c.getContext('2d');
-
-    // 1. 温暖阳光草坪底色
-    const bg = g.createLinearGradient(0, 0, 0, world.height);
-    bg.addColorStop(0, '#78af5c');
-    bg.addColorStop(0.5, '#82b963');
-    bg.addColorStop(1, '#73aa58');
-    g.fillStyle = bg;
-    g.fillRect(0, 0, world.width, world.height);
-
-    // 草坪柔光斑驳与小三叶草点缀
-    let seed = 1337;
-    const rand = () => {
-      seed = (seed * 16807) % 2147483647;
-      return (seed - 1) / 2147483646;
-    };
-    for (let i = 0; i < 380; i++) {
-      const x = rand() * world.width;
-      const y = rand() * world.height;
-      const r = 18 + rand() * 44;
-      g.fillStyle = rand() > 0.5 ? 'rgba(164, 214, 118, 0.22)' : 'rgba(92, 146, 68, 0.16)';
-      g.beginPath();
-      g.ellipse(x, y, r, r * 0.72, 0, 0, Math.PI * 2);
-      g.fill();
-    }
-
-    // 2. 绘制弯曲的奶油暖石板小径（先画路缘深色边，再画暖米石板面）
-    function strokePathBands(color, extraWidth) {
-      g.lineCap = 'round';
-      g.lineJoin = 'round';
-      g.strokeStyle = color;
-      for (const seg of world.roadPolylines) {
-        g.lineWidth = seg.width + extraWidth;
-        g.beginPath();
-        seg.pts.forEach((p, idx) => (idx === 0 ? g.moveTo(p[0], p[1]) : g.lineTo(p[0], p[1])));
-        g.stroke();
-      }
-      for (const plaza of world.plazas) {
-        g.fillStyle = color;
-        if (plaza.shape === 'circle') {
-          g.beginPath();
-          g.ellipse(plaza.x, plaza.y, plaza.rx + extraWidth / 2, plaza.ry + extraWidth / 2, 0, 0, Math.PI * 2);
-          g.fill();
-        } else {
-          roundRectPath(
-            g,
-            plaza.x - extraWidth / 2,
-            plaza.y - extraWidth / 2,
-            plaza.w + extraWidth,
-            plaza.h + extraWidth,
-            (plaza.r || 24) + extraWidth / 2
-          );
-          g.fill();
-        }
-      }
-    }
-
-    strokePathBands('#658f4f', 22); // 草坪压边阴影
-    strokePathBands('#cbb99d', 10); // 石板路牙石
-    strokePathBands('#efe3cd', 0);  // 奶油石板路面
-
-    // 3. 在石板路区域内铺设自然交错的石砖纹理（用 source-atop 或坐标采样）
-    const mask = document.createElement('canvas');
-    mask.width = world.width;
-    mask.height = world.height;
-    const mg = mask.getContext('2d');
-    mg.lineCap = 'round';
-    mg.lineJoin = 'round';
-    mg.strokeStyle = '#fff';
-    mg.fillStyle = '#fff';
-    for (const seg of world.roadPolylines) {
-      mg.lineWidth = seg.width - 4;
-      mg.beginPath();
-      seg.pts.forEach((p, idx) => (idx === 0 ? mg.moveTo(p[0], p[1]) : mg.lineTo(p[0], p[1])));
-      mg.stroke();
-    }
-    for (const plaza of world.plazas) {
-      if (plaza.shape === 'circle') {
-        mg.beginPath();
-        mg.ellipse(plaza.x, plaza.y, plaza.rx - 2, plaza.ry - 2, 0, 0, Math.PI * 2);
-        mg.fill();
-      } else {
-        roundRectPath(mg, plaza.x + 2, plaza.y + 2, plaza.w - 4, plaza.h - 4, plaza.r || 22);
-        mg.fill();
-      }
-    }
-
-    mg.globalCompositeOperation = 'source-atop';
-    for (let y = 120; y < world.height - 60; y += 22) {
-      const rowOffset = (Math.floor(y / 22) % 2) * 16;
-      for (let x = 140; x < world.width - 140; x += 32) {
-        const sx = x + rowOffset + (rand() - 0.5) * 5;
-        const sy = y + (rand() - 0.5) * 4;
-        const sw = 25 + rand() * 5;
-        const sh = 15 + rand() * 3;
-        mg.fillStyle = rand() > 0.5 ? 'rgba(227, 211, 186, 0.55)' : 'rgba(255, 250, 240, 0.55)';
-        mg.strokeStyle = 'rgba(188, 168, 140, 0.48)';
-        mg.lineWidth = 1.2;
-        roundRectPath(mg, sx, sy, sw, sh, 5);
-        mg.fill();
-        mg.stroke();
-      }
-    }
-    // 路面散落的樱花花瓣
-    for (let i = 0; i < 240; i++) {
-      const px = 200 + rand() * (world.width - 400);
-      const py = 180 + rand() * (world.height - 260);
-      mg.save();
-      mg.translate(px, py);
-      mg.rotate(rand() * Math.PI * 2);
-      mg.fillStyle = rand() > 0.35 ? 'rgba(247, 178, 196, 0.85)' : 'rgba(255, 215, 226, 0.9)';
-      mg.beginPath();
-      mg.ellipse(0, 0, 4.5, 2.5, 0, 0, Math.PI * 2);
-      mg.fill();
-      mg.restore();
-    }
-    g.drawImage(mask, 0, 0);
-
-    // 4. 草地上的春日雏菊与粉白小花丛（非碰撞装饰）
-    const maskCtx = mask.getContext('2d');
-    for (let i = 0; i < 320; i++) {
-      const fx = 90 + rand() * (world.width - 180);
-      const fy = 140 + rand() * (world.height - 220);
-      const pix = maskCtx.getImageData(Math.floor(fx), Math.floor(fy), 1, 1).data;
-      if (pix[3] > 10) continue; // 不画在石板路上
-      g.fillStyle = '#5d9347';
-      g.beginPath();
-      g.arc(fx, fy + 2, 5, 0, Math.PI * 2);
-      g.fill();
-      g.fillStyle = rand() > 0.45 ? '#fff9eb' : '#f9b8ca';
-      for (let k = 0; k < 4; k++) {
-        const a = (k * Math.PI) / 2 + 0.3;
-        g.beginPath();
-        g.arc(fx + Math.cos(a) * 3, fy + Math.sin(a) * 2.5, 2.2, 0, Math.PI * 2);
-        g.fill();
-      }
-      g.fillStyle = '#f3c64f';
-      g.beginPath();
-      g.arc(fx, fy, 1.7, 0, Math.PI * 2);
-      g.fill();
-    }
-
-    // 5. 北边别墅主楼石阶背景（参考图 A 顶部奶油白墙+红陶瓦+花拱门廊）
-    drawNorthVillaBackdrop(g, world.northVillaX, world.northVillaY);
-
-    // 6. 中央喷泉南侧「安全恢复点」暖金花纹地砖标记
-    const sp = world.fountainSafeSpot;
-    g.save();
-    g.translate(sp.x, sp.y);
-    g.fillStyle = 'rgba(255, 248, 226, 0.85)';
-    g.strokeStyle = '#d6ae67';
-    g.lineWidth = 2.5;
-    g.beginPath();
-    g.ellipse(0, 0, 44, 32, 0, 0, Math.PI * 2);
-    g.fill();
-    g.stroke();
-    g.strokeStyle = 'rgba(214, 174, 103, 0.55)';
-    g.setLineDash([5, 4]);
-    g.beginPath();
-    g.ellipse(0, 0, 35, 25, 0, 0, Math.PI * 2);
-    g.stroke();
-    g.setLineDash([]);
-    // 四瓣春花徽记
-    g.fillStyle = 'rgba(229, 174, 78, 0.45)';
-    for (let k = 0; k < 4; k++) {
-      const a = (k * Math.PI) / 2 + Math.PI / 4;
-      g.beginPath();
-      g.ellipse(Math.cos(a) * 9, Math.sin(a) * 7, 7, 5, a, 0, Math.PI * 2);
-      g.fill();
-    }
-    g.restore();
-
-    // 7. 南边安全屋院子（温暖暖石拼花地坪 + 小草坪玩耍区）
-    const sh = world.safeHouse;
-    g.save();
-    roundRectPath(g, sh.x + 14, sh.y + 18, sh.w - 28, sh.h - 32, 24);
-    g.fillStyle = '#f6ebd6';
-    g.fill();
-    g.strokeStyle = '#d4b88c';
-    g.lineWidth = 3;
-    g.stroke();
-    // 院内兔子软草垫
-    g.fillStyle = '#97cb74';
-    g.beginPath();
-    g.ellipse(sh.x + sh.w * 0.34, sh.y + sh.h * 0.56, 62, 40, 0, 0, Math.PI * 2);
-    g.ellipse(sh.x + sh.w * 0.66, sh.y + sh.h * 0.56, 62, 40, 0, 0, Math.PI * 2);
-    g.fill();
-    g.restore();
-
-    return c;
+  // Sprite coordinates refer to the original 1254px transparent atlases.
+  function loadArt(name) {
+    const image = new Image();
+    image.src = 'assets/rescue/' + name + '.png';
+    return image;
   }
+  const garden = loadArt('garden');
+  const props = loadArt('props');
+  const heads = loadArt('heads');
+  const hedgeCache = new WeakMap();
 
-  function drawNorthVillaBackdrop(ctx, cx, topY) {
+  function shadow(ctx, x, y, w, h) {
     ctx.save();
-    // 别墅奶油白外墙
-    ctx.fillStyle = '#f5ead6';
-    ctx.strokeStyle = '#bba384';
-    ctx.lineWidth = 3;
-    roundRectPath(ctx, cx - 260, topY, 520, 118, 10);
-    ctx.fill();
-    ctx.stroke();
-
-    // 红陶瓦坡屋顶
-    ctx.fillStyle = '#d66e4e';
-    ctx.beginPath();
-    ctx.moveTo(cx - 280, topY + 12);
-    ctx.lineTo(cx - 230, topY - 42);
-    ctx.lineTo(cx + 230, topY - 42);
-    ctx.lineTo(cx + 280, topY + 12);
-    ctx.closePath();
-    ctx.fill();
-    ctx.strokeStyle = '#9e472d';
-    ctx.stroke();
-
-    // 中央山墙与圆拱门廊
-    ctx.fillStyle = '#fbf3e4';
-    ctx.beginPath();
-    ctx.moveTo(cx - 95, topY + 118);
-    ctx.lineTo(cx - 95, topY - 8);
-    ctx.lineTo(cx, topY - 62);
-    ctx.lineTo(cx + 95, topY - 8);
-    ctx.lineTo(cx + 95, topY + 118);
-    ctx.closePath();
-    ctx.fill();
-    ctx.strokeStyle = '#c2aa8b';
-    ctx.stroke();
-
-    // 左右拱形高窗
-    for (const wx of [cx - 195, cx - 135, cx + 135, cx + 195]) {
-      ctx.fillStyle = '#9ab9cc';
-      ctx.strokeStyle = '#fffaf0';
-      ctx.lineWidth = 3;
-      roundRectPath(ctx, wx - 20, topY + 28, 40, 56, 18);
-      ctx.fill();
-      ctx.stroke();
-    }
-
-    // 木门与门前石阶
-    ctx.fillStyle = '#8b5e3b';
-    roundRectPath(ctx, cx - 28, topY + 34, 56, 78, 26);
-    ctx.fill();
-    for (let i = 0; i < 4; i++) {
-      ctx.fillStyle = i % 2 === 0 ? '#efe3cf' : '#e4d4bc';
-      ctx.strokeStyle = '#bfa98c';
-      ctx.lineWidth = 1.5;
-      ctx.fillRect(cx - 64 - i * 4, topY + 106 + i * 8, 128 + i * 8, 9);
-      ctx.strokeRect(cx - 64 - i * 4, topY + 106 + i * 8, 128 + i * 8, 9);
-    }
-
-    // 花藤拱门花环
-    for (let i = 0; i <= 12; i++) {
-      const a = Math.PI + (i / 12) * Math.PI;
-      const fx = cx + Math.cos(a) * 58;
-      const fy = topY + 68 + Math.sin(a) * 54;
-      ctx.fillStyle = '#5a9449';
-      ctx.beginPath();
-      ctx.arc(fx, fy, 11, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = i % 2 === 0 ? '#f6a7be' : '#fff7ea';
-      ctx.beginPath();
-      ctx.arc(fx + 2, fy - 1, 5, 0, Math.PI * 2);
-      ctx.fill();
-    }
+    ctx.translate(x, y);
+    ctx.scale(w, h);
+    const shade = ctx.createRadialGradient(0, 0, 0, 0, 0, 1);
+    shade.addColorStop(0, 'rgba(34,32,44,.48)');
+    shade.addColorStop(1, 'rgba(34,32,44,0)');
+    ctx.fillStyle = shade;
+    ctx.fillRect(-1, -1, 2, 2);
     ctx.restore();
   }
 
-  // 2.5D 立体修剪树篱（有顶部亮叶面、正面深色立面和繁花点缀，阻挡视线）
+  function drawGround(ctx, world) {
+    if (garden.naturalWidth) ctx.drawImage(garden, 0, 0, world.width, world.height);
+  }
+
+  function bush(ctx, x, y, w, h) {
+    ctx.drawImage(props, 635, 665, 615, 540, x, y, w, h);
+  }
+
+  // Bake each immovable hedge once. Keep its lower edge on the collision line.
   function drawHedgeBlock(ctx, h) {
-    const wallH = h.wallH || 30;
-    ctx.save();
-    // 地面投影
-    ctx.fillStyle = 'rgba(38, 66, 30, 0.24)';
-    roundRectPath(ctx, h.x + 6, h.y + 8, h.w, h.h, 16);
-    ctx.fill();
-
-    // 树篱正面厚度立面
-    const frontGrad = ctx.createLinearGradient(0, h.y + h.h - wallH, 0, h.y + h.h);
-    frontGrad.addColorStop(0, '#3f7536');
-    frontGrad.addColorStop(1, '#2d5927');
-    ctx.fillStyle = frontGrad;
-    roundRectPath(ctx, h.x, h.y - wallH + 12, h.w, h.h + wallH - 12, 16);
-    ctx.fill();
-    ctx.strokeStyle = '#254a20';
-    ctx.lineWidth = 2;
-    ctx.stroke();
-
-    // 树篱顶部受光叶冠
-    const topGrad = ctx.createLinearGradient(0, h.y - wallH, 0, h.y + h.h - wallH);
-    topGrad.addColorStop(0, '#7cc05b');
-    topGrad.addColorStop(1, '#589b44');
-    ctx.fillStyle = topGrad;
-    roundRectPath(ctx, h.x + 2, h.y - wallH, h.w - 4, h.h, 15);
-    ctx.fill();
-
-    // 顶部高光叶丛与春季小花
-    const cols = Math.max(2, Math.floor(h.w / 38));
-    const rows = Math.max(1, Math.floor(h.h / 38));
-    for (let r = 0; r < rows; r++) {
-      for (let c = 0; c < cols; c++) {
-        const px = h.x + 18 + c * ((h.w - 36) / Math.max(1, cols - 1 || 1));
-        const py = h.y - wallH + 16 + r * ((h.h - 32) / Math.max(1, rows - 1 || 1));
-        ctx.fillStyle = 'rgba(166, 224, 118, 0.42)';
-        ctx.beginPath();
-        ctx.arc(px, py, 9, 0, Math.PI * 2);
-        ctx.fill();
-        if ((r + c) % 2 === 0) {
-          ctx.fillStyle = (r * 3 + c) % 3 === 0 ? '#fff6e5' : '#f7a8bf';
-          ctx.beginPath();
-          ctx.arc(px + 3, py - 2, 4.2, 0, Math.PI * 2);
-          ctx.fill();
+    if (!props.naturalWidth) return;
+    if (!hedgeCache.has(h)) {
+      const tile = document.createElement('canvas');
+      tile.width = h.w + 32;
+      tile.height = h.h + h.wallH + 36;
+      const g = tile.getContext('2d');
+      g.imageSmoothingQuality = 'high';
+      g.shadowColor = '#30213880';
+      g.shadowBlur = 12;
+      g.shadowOffsetY = 9;
+      g.fillStyle = '#285336';
+      roundRectPath(g, 16, 22, h.w, h.h + h.wallH - 14, 20);
+      g.fill();
+      g.shadowColor = 'transparent';
+      const cols = Math.ceil(h.w / 100);
+      const rows = Math.ceil((h.h + h.wallH) / 62);
+      const dx = h.w / cols;
+      const dy = (h.h + h.wallH) / rows;
+      for (let j = rows - 1; j >= 0; --j) {
+        for (let i = 0; i < cols; ++i) {
+          const jitter = Math.sin(j * 7 + i + h.x) * 4;
+          bush(g, 9 + i * dx + jitter, 3 + j * dy, dx + 15, dy + 24);
         }
       }
+      hedgeCache.set(h, tile);
     }
-    ctx.restore();
+    ctx.drawImage(hedgeCache.get(h), h.x - 16, h.y - h.wallH - 14);
   }
 
-  // 中央双层石雕喷泉（参考图 A 左上双层圆池水柱喷泉）
   function drawFountain(ctx, f, time) {
+    shadow(ctx, f.x + 7, f.y + 20, 126, 64);
+    ctx.drawImage(props, 643, 0, 606, 615, f.x - 102, f.y - 121, 204, 184);
     ctx.save();
-    ctx.translate(f.x, f.y);
-
-    // 阴影
-    ctx.fillStyle = 'rgba(45, 55, 42, 0.22)';
-    ctx.beginPath();
-    ctx.ellipse(5, 10, f.r + 6, f.r * 0.76 + 5, 0, 0, Math.PI * 2);
-    ctx.fill();
-
-    // 外石池底座立面
-    ctx.fillStyle = '#c8bca9';
-    ctx.strokeStyle = '#8e816e';
-    ctx.lineWidth = 2.4;
-    ctx.beginPath();
-    ctx.ellipse(0, 6, f.r, f.r * 0.74, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
-
-    // 外池顶沿
-    ctx.fillStyle = '#ece2d1';
-    ctx.beginPath();
-    ctx.ellipse(0, -6, f.r, f.r * 0.74, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
-
-    // 碧蓝池水与波纹
-    const waterGrad = ctx.createRadialGradient(0, -8, 10, 0, -6, f.r * 0.86);
-    waterGrad.addColorStop(0, '#8ad7ee');
-    waterGrad.addColorStop(1, '#4ca2c4');
-    ctx.fillStyle = waterGrad;
-    ctx.beginPath();
-    ctx.ellipse(0, -6, f.r - 11, (f.r - 11) * 0.72, 0, 0, Math.PI * 2);
-    ctx.fill();
-
-    const ripple = (time * 0.9) % 1;
-    ctx.strokeStyle = 'rgba(255, 255, 255, ' + (0.65 - ripple * 0.55) + ')';
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.ellipse(0, -6, 18 + ripple * (f.r - 34), (18 + ripple * (f.r - 34)) * 0.7, 0, 0, Math.PI * 2);
-    ctx.stroke();
-
-    // 中央石柱与上层水盘
-    ctx.fillStyle = '#d7cbb8';
-    ctx.fillRect(-13, -38, 26, 32);
-    ctx.fillStyle = '#efe6d6';
-    ctx.beginPath();
-    ctx.ellipse(0, -38, 34, 23, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.strokeStyle = '#9a8c78';
-    ctx.stroke();
-
-    ctx.fillStyle = '#74c8e5';
-    ctx.beginPath();
-    ctx.ellipse(0, -39, 27, 17, 0, 0, Math.PI * 2);
-    ctx.fill();
-
-    // 顶部水柱与水花
-    ctx.fillStyle = '#e7dfd0';
-    ctx.fillRect(-6, -56, 12, 18);
-    ctx.strokeStyle = 'rgba(225, 250, 255, 0.92)';
-    ctx.lineWidth = 2.6;
-    for (let k = -2; k <= 2; k++) {
-      if (k === 0) continue;
-      const sway = Math.sin(time * 5 + k) * 2;
-      ctx.beginPath();
-      ctx.moveTo(0, -58);
-      ctx.quadraticCurveTo(k * 9 + sway, -74, k * 16, -40);
-      ctx.stroke();
+    ctx.fillStyle = '#fff';
+    for (let i = 0; i < 22; ++i) {
+      const phase = (time * 1.25 + i * .618) % 1;
+      ctx.globalAlpha = Math.sin(phase * Math.PI);
+      const x = f.x + Math.cos(i * 2.4) * 70;
+      const y = f.y - 9 + Math.sin(i * 2.4) * 26 - phase * 9;
+      ctx.fillRect(x - 2, y, 5, 1.2);
+      ctx.fillRect(x, y - 2, 1.2, 5);
     }
     ctx.restore();
   }
 
-  // 西边木长椅（参考图 A 喷泉下方木长椅）
   function drawBench(ctx, b) {
     ctx.save();
     ctx.translate(b.x, b.y);
@@ -485,43 +168,14 @@
   }
 
   // 盛开的樱花树（树干有小碰撞半径，粉红树冠带柔和立体球团）
-  function drawCherryTree(ctx, t) {
+  function drawCherryTree(ctx, t, party) {
+    const size = t.y > 1750 ? 253 : 205;
+    shadow(ctx, t.x + 20, t.y, size * .52, size * .21);
     ctx.save();
-    ctx.translate(t.x, t.y);
-    // 地面树冠投影
-    ctx.fillStyle = 'rgba(42, 70, 34, 0.22)';
-    ctx.beginPath();
-    ctx.ellipse(8, 8, 56, 36, 0, 0, Math.PI * 2);
-    ctx.fill();
-
-    // 树干
-    ctx.fillStyle = '#73503b';
-    ctx.strokeStyle = '#4b3122';
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.moveTo(-11, 4);
-    ctx.quadraticCurveTo(-7, -24, -13, -48);
-    ctx.lineTo(13, -48);
-    ctx.quadraticCurveTo(7, -24, 11, 4);
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
-
-    // 粉樱树冠团簇
-    const puffs = [
-      [-28, -58, 28, '#f39ab3'],
-      [28, -56, 27, '#f39ab3'],
-      [0, -48, 30, '#f5a6bd'],
-      [-18, -78, 29, '#f9bccd'],
-      [18, -76, 28, '#f9bccd'],
-      [0, -72, 34, '#fcd0dd']
-    ];
-    for (const [px, py, pr, col] of puffs) {
-      ctx.fillStyle = col;
-      ctx.beginPath();
-      ctx.arc(px, py, pr, 0, Math.PI * 2);
-      ctx.fill();
+    if (party.some(g => Math.abs(g.x - t.x) < size / 2 && g.y < t.y + 6 && g.y > t.y - size)) {
+      ctx.globalAlpha = .38;
     }
+    ctx.drawImage(props, 0, 0, 633, 619, t.x - size * .46, t.y - size * .88, size, size * .93);
     ctx.restore();
   }
 
@@ -664,38 +318,12 @@
     const archY = sh.y + 18;
     ctx.save();
 
-    // 两侧矮石围栏
-    ctx.fillStyle = '#efe3cf';
-    ctx.strokeStyle = '#a39076';
-    ctx.lineWidth = 2.2;
-    roundRectPath(ctx, sh.x + 10, archY - 14, sh.w * 0.31, 22, 6);
-    ctx.fill();
-    ctx.stroke();
-    roundRectPath(ctx, sh.x + sh.w * 0.69 - 10, archY - 14, sh.w * 0.31, 22, 6);
-    ctx.fill();
-    ctx.stroke();
-
-    // 花拱门双石柱与花环拱顶
-    for (const px of [cx - 74, cx + 74]) {
-      ctx.fillStyle = '#f7efe1';
-      roundRectPath(ctx, px - 13, archY - 42, 26, 50, 5);
-      ctx.fill();
-      ctx.stroke();
+    for (const side of [-1, 1]) {
+      for (let i = 0; i < 3; ++i) {
+        bush(ctx, cx + side * (108 + i * 43) - 36, archY - 49, 72, 59);
+      }
     }
-    ctx.strokeStyle = '#5c9549';
-    ctx.lineWidth = 16;
-    ctx.beginPath();
-    ctx.arc(cx, archY - 34, 74, Math.PI, 0);
-    ctx.stroke();
-    for (let i = 0; i <= 10; i++) {
-      const a = Math.PI + (i / 10) * Math.PI;
-      const fx = cx + Math.cos(a) * 74;
-      const fy = archY - 34 + Math.sin(a) * 74;
-      ctx.fillStyle = i % 2 === 0 ? '#f7a5bd' : '#fff7e8';
-      ctx.beginPath();
-      ctx.arc(fx, fy, 5.5, 0, Math.PI * 2);
-      ctx.fill();
-    }
+    ctx.drawImage(props, 0, 625, 622, 620, cx - 112, archY - 143, 224, 158);
 
     // 门牌胶囊
     ctx.fillStyle = '#fffaf0';
@@ -744,19 +372,9 @@
 
   function drawSafeHouseSouthRoof(ctx, sh) {
     const cx = sh.x + sh.w / 2;
-    const ry = sh.y + sh.h - 10;
-    ctx.save();
-    ctx.fillStyle = '#d97252';
-    ctx.strokeStyle = '#9b462c';
-    ctx.lineWidth = 3;
-    roundRectPath(ctx, sh.x + 20, ry - 20, sh.w - 40, 62, 14);
-    ctx.fill();
-    ctx.stroke();
-    ctx.fillStyle = '#f8efe0';
-    roundRectPath(ctx, cx - 70, ry - 30, 140, 32, 10);
-    ctx.fill();
-    ctx.stroke();
-    ctx.restore();
+    for (let i = -3; i <= 3; ++i) {
+      bush(ctx, cx + i * 58 - 44, sh.y + sh.h - 23, 88, 74);
+    }
   }
 
   // 闪耀金钥匙（完全还原参考图 A 中悬浮发光的华丽金钥匙）
@@ -1171,12 +789,7 @@
       ctx.globalAlpha = 0.46;
     }
 
-    // 脚底阴影
-    ctx.fillStyle = 'rgba(38, 56, 28, 0.28)';
-    ctx.beginPath();
-    ctx.ellipse(0, 4, 15, 9, 0, 0, Math.PI * 2);
-    ctx.fill();
-
+    shadow(ctx, 3, 3, 24, 10);
     ctx.scale(st.scale, st.scale);
     ctx.translate(0, -bob);
 
@@ -1191,7 +804,7 @@
         ctx.fillStyle = st.bottom;
         ctx.strokeStyle = '#23314b';
         ctx.lineWidth = 1.6;
-        roundRectPath(ctx, lx - 4.5, -18 + ly * 0.4, 9, 15, 3);
+        roundRectPath(ctx, lx - 4.5, -26 + ly * 0.4, 9, 23, 3);
         ctx.fill();
         ctx.stroke();
         ctx.fillStyle = '#9fb2cc';
@@ -1236,25 +849,51 @@
       ctx.stroke();
     }
 
-    // 3. 上衣与双臂摆动
-    const armSwing = -stride * 5;
-    // 左臂
-    ctx.fillStyle = st.top;
+    // 衣袖随步幅摆动，手掌和袖口共用肩关节。
+    const jacket = ctx.createLinearGradient(-11, -40, 6, -21);
+    jacket.addColorStop(0, '#fff3dc');
+    jacket.addColorStop(.35, st.top);
+    jacket.addColorStop(1, st.topDark);
+    for (const side of [-1, 1]) {
+      ctx.save();
+      ctx.translate(side * 8, -36);
+      ctx.rotate(-side * (.32 + stride * .32));
+      ctx.fillStyle = '#ffd3af';
+      ctx.strokeStyle = '#925840';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.arc(0, 15, 2.9, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = st.top;
+      ctx.strokeStyle = st.topDark;
+      roundRectPath(ctx, -4, -2, 8, 16, 4);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = st.topDark;
+      ctx.fillRect(-3, 10, 6, 1.5);
+      ctx.restore();
+    }
+    ctx.fillStyle = jacket;
     ctx.strokeStyle = st.topDark;
-    ctx.lineWidth = 1.6;
-    roundRectPath(ctx, -15, -38 + armSwing * 0.5, 5.5, 14, 3);
+    ctx.lineWidth = 1.3;
+    ctx.beginPath();
+    ctx.moveTo(-7, -40);
+    ctx.quadraticCurveTo(-10, -38, -11, -23);
+    ctx.quadraticCurveTo(0, -19, 11, -23);
+    ctx.quadraticCurveTo(10, -38, 7, -40);
+    ctx.closePath();
     ctx.fill();
     ctx.stroke();
-    // 右臂
-    roundRectPath(ctx, 9.5, -38 - armSwing * 0.5, 5.5, 14, 3);
-    ctx.fill();
-    ctx.stroke();
-
-    // 躯干外套
-    roundRectPath(ctx, -11, -40, 22, 18, 6);
-    ctx.fill();
-    ctx.stroke();
-
+    if (g.id === 'yiyi' && !isBack) {
+      ctx.strokeStyle = '#fff4cc';
+      ctx.beginPath();
+      ctx.moveTo(-5,-38); ctx.lineTo(-2,-31);
+      ctx.moveTo(5,-38); ctx.lineTo(2,-31);
+      ctx.stroke();
+      ctx.fillStyle = '#fbd95d';
+      ctx.beginPath(); ctx.arc(6, -30, 2.4, 0, Math.PI * 2); ctx.fill();
+    }
     // 角色服装专属细节
     if (g.id === 'yigao') {
       if (!isBack) {
@@ -1310,121 +949,22 @@
       }
     }
 
-    // 4. 头部与发型
-    // 背影时先画脸底圆再盖后脑勺头发；正面时先画后发再画脸和刘海
-    if (!isBack) {
-      ctx.fillStyle = st.hair;
-      ctx.strokeStyle = st.hairDark;
-      ctx.lineWidth = 1.7;
-      ctx.beginPath();
-      ctx.arc(0, -51, 12.5, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
-
-      // 脸庞
-      ctx.fillStyle = '#ffe3cc';
-      ctx.beginPath();
-      ctx.arc(isSide ? 2 : 0, -49.5, 10, 0, Math.PI * 2);
-      ctx.fill();
-
-      // 眼睛
-      const eyeCol = g.id === 'yigao' ? '#b86a24' : g.id === 'yiyi' ? '#2c7e88' : '#6c5394';
-      if (isSide) {
-        ctx.fillStyle = eyeCol;
-        ctx.beginPath();
-        ctx.arc(6.5, -49, 2.0, 0, Math.PI * 2);
-        ctx.fill();
-      } else {
-        ctx.fillStyle = eyeCol;
-        ctx.beginPath();
-        ctx.arc(-4, -49, 2.0, 0, Math.PI * 2);
-        ctx.arc(4, -49, 2.0, 0, Math.PI * 2);
-        ctx.fill();
-      }
-
-      // 秘书金色圆框眼镜
-      if (g.id === 'secretary') {
-        ctx.strokeStyle = '#d4a63e';
-        ctx.lineWidth = 1.4;
-        if (isSide) {
-          ctx.beginPath();
-          ctx.arc(6.5, -49, 3.2, 0, Math.PI * 2);
-          ctx.stroke();
-        } else {
-          ctx.beginPath();
-          ctx.arc(-4, -49, 3.3, 0, Math.PI * 2);
-          ctx.arc(4, -49, 3.3, 0, Math.PI * 2);
-          ctx.stroke();
-        }
-      }
-
-      // 前刘海与发卡
-      ctx.fillStyle = st.hair;
-      ctx.beginPath();
-      ctx.arc(0, -53, 11.5, Math.PI * 1.08, Math.PI * 1.92);
-      ctx.fill();
-
-      if (g.id === 'yigao') {
-        // 角色左侧两枚黄色发卡（画面右侧）
-        ctx.fillStyle = '#ffd54a';
-        ctx.fillRect(5, -56, 5, 1.8);
-        ctx.fillRect(5.5, -53.5, 5, 1.8);
-      } else if (g.id === 'secretary') {
-        ctx.fillStyle = '#f2c957';
-        ctx.fillRect(5, -55, 5, 1.8);
-      }
-    } else {
-      // 背向镜头后脑勺头发（参考图 A 经典斜俯视背影）
-      ctx.fillStyle = st.hair;
-      ctx.strokeStyle = st.hairDark;
-      ctx.lineWidth = 1.7;
-      ctx.beginPath();
-      ctx.arc(0, -51, 12.5, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
-      if (g.id === 'yigao') {
-        // 外翘短发发梢 + 左侧黄发卡
-        ctx.beginPath();
-        ctx.moveTo(-12, -48);
-        ctx.lineTo(-16, -44);
-        ctx.lineTo(-10, -43);
-        ctx.moveTo(12, -48);
-        ctx.lineTo(16, -44);
-        ctx.lineTo(10, -43);
-        ctx.fill();
-        ctx.fillStyle = '#ffd54a';
-        ctx.fillRect(-9, -54, 4.5, 1.8);
-      }
-    }
-
-    // 依依标志性高马尾 + 黄色发圈（随奔跑摆动！）
-    if (g.id === 'yiyi') {
-      const sway = Math.sin(time * 11 + g.phase) * (moving ? 4 : 1);
-      ctx.fillStyle = '#f5c73b';
-      ctx.strokeStyle = '#9e7610';
-      ctx.lineWidth = 1.3;
-      ctx.beginPath();
-      ctx.ellipse(isSide ? -4 : 0, -61, 4.8, 3.2, 0, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
-
-      ctx.fillStyle = st.hair;
-      ctx.strokeStyle = st.hairDark;
-      ctx.lineWidth = 1.6;
-      ctx.beginPath();
-      ctx.moveTo(isSide ? -5 : 0, -61);
-      ctx.quadraticCurveTo((isSide ? -16 : 6) + sway, -58, (isSide ? -14 : 4) + sway, -41);
-      ctx.quadraticCurveTo((isSide ? -7 : -4) + sway * 0.6, -45, isSide ? -4 : -2, -59);
-      ctx.closePath();
-      ctx.fill();
-      ctx.stroke();
-    }
-
+    // Feet and arms retain their individual gait. Anchor each view at the chin.
+    const row = g.id === 'yigao' ? 0 : g.id === 'yiyi' ? 1 : 2;
+    const col = isBack ? 2 : isSide ? 1 : 0;
+    const sx = [0, 412, 837, 0, 393, 839, 0, 409, 839][row * 3 + col];
+    const sw = [419, 420, 417, 389, 438, 415, 408, 421, 415][row * 3 + col];
+    const sy = [0, 390, 842][row];
+    const sh = [375, 450, 412][row];
+    const height = [37, 46, 40][row];
+    ctx.translate(0, -34);
+    ctx.rotate(stride * .045);
+    ctx.drawImage(heads, sx, sy, sw, sh, isSide ? -24 : -20, 2 - height, 40, height);
     ctx.restore();
 
     // 5. 领队头顶醒目黄色箭头 `▼`（严格对应文档与参考图 A：开局操控橙衣依高，头顶黄色箭头）
     if (isLeader) {
-      const arrowY = g.y - 74 * st.scale + Math.sin(time * 6) * 3.5;
+      const arrowY = g.y - 85 * st.scale + Math.sin(time * 6) * 3.5;
       ctx.save();
       ctx.translate(g.x, arrowY);
       ctx.fillStyle = '#ffe03b';
@@ -1559,7 +1099,7 @@
   }
 
   window.SpringRescueArt = {
-    bakeGroundCanvas,
+    drawGround,
     drawHedgeBlock,
     drawFountain,
     drawBench,

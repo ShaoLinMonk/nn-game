@@ -302,7 +302,7 @@
     const canvas = document.getElementById('gameCanvas');
     const ctx = canvas.getContext('2d');
     const world = createWorld();
-    const groundCanvas = Art.bakeGroundCanvas(world);
+
 
     const $ = (id) => document.getElementById(id);
     let toastTimer = null;
@@ -400,9 +400,9 @@
       const startX = 900;
       const startY = 1885;
       const girls = [
-        { id: 'yigao', x: startX, y: startY, r: 16, facing: -Math.PI / 2, speed: 0, phase: 0 },
-        { id: 'yiyi', x: startX - 28, y: startY + 38, r: 16, facing: -Math.PI / 2, speed: 0, phase: 2.1 },
-        { id: 'secretary', x: startX + 28, y: startY + 56, r: 16, facing: -Math.PI / 2, speed: 0, phase: 4.2 }
+        { id: 'yigao', x: startX, y: startY, r: 16, facing: Math.PI / 2, speed: 0, phase: 0 },
+        { id: 'yiyi', x: startX - 55, y: startY + 44, r: 16, facing: Math.PI / 2, speed: 0, phase: 2.1 },
+        { id: 'secretary', x: startX + 55, y: startY + 44, r: 16, facing: Math.PI / 2, speed: 0, phase: 4.2 }
       ];
       const girlsById = {};
       girls.forEach((g) => { girlsById[g.id] = g; });
@@ -414,6 +414,7 @@
         girls,
         girlsById,
         trail: buildSeededTrail(startX, startY, 0, -1),
+        atStart: true,
         cooldowns: { yigao: 0, yiyi: 0, secretary: 0 },
         scanTimer: 0,
         speedTimer: 0,
@@ -469,6 +470,7 @@
       }
       if (state.trail.length > 700) state.trail.length = 700;
 
+      state.atStart = false;
       state.leader = role;
       state.order = [role].concat(['yigao', 'yiyi', 'secretary'].filter((r) => r !== role));
       updateHUD();
@@ -809,9 +811,16 @@
 
       // 3. 两名伙伴沿领队路径平滑跟随，绕过花坛与树篱
       const followerSpeedMax = moveSpeed * 1.32;
+      if (leader.speed > 0) state.atStart = false;
       [1, 2].forEach((slot) => {
         const comp = state.girlsById[state.order[slot]];
+        if (state.atStart) return;
         const target = sampleTrailAtDistance(slot * 44);
+        // 南北行进时错开头部，障碍附近沿原路径单列通过。
+        const spread = 42 * Math.sin(target.facing) * (slot === 1 ? 1 : -1);
+        if (!isPointBlocked(world, state.gateOpen, target.x, target.y, comp.r + Math.abs(spread))) {
+          target.x += spread;
+        }
         const dx = target.x - comp.x;
         const dy = target.y - comp.y;
         const d = Math.hypot(dx, dy);
@@ -1147,9 +1156,9 @@
       }
 
       // 自适应缩放：确保桌面与窄屏均能看到至少 ~800x660 世界范围（看清三角色、岔路双入口与巡逻怪）
-      const minWorldW = cssW < 600 ? 740 : 980;
+      const minWorldW = cssW < 600 ? 505 : 900;
       const minWorldH = cssW < 600 ? 880 : 650;
-      const zoom = Math.min(cssW / minWorldW, cssH / minWorldH);
+      const zoom = Math.max(cssW / world.width, cssH / world.height, Math.min(cssW / minWorldW, cssH / minWorldH));
       const viewW = cssW / zoom;
       const viewH = cssH / zoom;
 
@@ -1161,7 +1170,7 @@
       ctx.translate(-camX + viewW / 2, -camY + viewH / 2);
 
       // 1. 绘制预烘焙花园地面
-      ctx.drawImage(groundCanvas, 0, 0);
+      Art.drawGround(ctx, world);
 
       // 2. 组装所有 2.5D 立体物件与角色按底部 y 坐标深度排序
       const drawList = [];
@@ -1181,7 +1190,7 @@
         drawList.push({ y: p.y + 4, fn: () => Art.drawLanternPillar(ctx, p, time) });
       }
       for (const t of world.trees) {
-        drawList.push({ y: t.y + 6, fn: () => Art.drawCherryTree(ctx, t) });
+        drawList.push({ y: t.y + 6, fn: () => Art.drawCherryTree(ctx, t, Object.values(state.girlsById)) });
       }
       for (const sp of world.signposts) {
         drawList.push({ y: sp.y + 4, fn: () => Art.drawSignpost(ctx, sp.x, sp.y) });
@@ -1228,13 +1237,13 @@
       // 3. 飘落的春日樱花花瓣前景氛围
       ctx.fillStyle = 'rgba(255, 198, 214, 0.78)';
       for (let i = 0; i < 16; i++) {
-        const px = ((i * 233 + time * 26) % (viewW - 40)) + (camX - viewW / 2 + 20);
+        const px = ((i * 233 + time * 26 + Math.sin(time * 1.6 + i) * 17) % (viewW - 40)) + (camX - viewW / 2 + 20);
         const py = ((i * 179 + time * 38) % (viewH - 40)) + (camY - viewH / 2 + 20);
         ctx.save();
         ctx.translate(px, py);
         ctx.rotate(time * 1.5 + i);
         ctx.beginPath();
-        ctx.ellipse(0, 0, 4.5, 2.4, 0, 0, Math.PI * 2);
+        ctx.ellipse(0, 0, 4.5, 1.6 + Math.sin(time * 3 + i), 0, 0, Math.PI * 2);
         ctx.fill();
         ctx.restore();
       }
@@ -1274,5 +1283,5 @@
     };
   }
 
-  window.addEventListener('DOMContentLoaded', startGame);
+  window.addEventListener('load', startGame);
 })();

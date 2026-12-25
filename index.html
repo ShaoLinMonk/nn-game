@@ -45,7 +45,7 @@
   }
   .rescue-preview {
     aspect-ratio: 16 / 10; border-radius: 16px; overflow: hidden; position: relative;
-    background: linear-gradient(160deg, #84be65 0%, #6ea654 100%);
+    background: linear-gradient(transparent 30%, #153128bd), url("assets/rescue/garden.png") center top / cover;
     border: 1.5px solid #aac79d; display: flex; flex-direction: column;
     align-items: center; justify-content: center; padding: 12px; text-align: center;
     text-decoration: none; color: #36522d;
@@ -130,41 +130,36 @@
     .hero { padding: 18px; }
     .hero h1 { font-size: 21px; }
   }
+  .hero { background:linear-gradient(90deg,#fffaf0 38%,#fffaf000 78%),url("docs/settings/seasons/01-spring.png") right top / 62% auto no-repeat,#fffaf0; min-height:310px; }
+  .hero h1 { font-size:36px; color:#27594a; letter-spacing:3px; }
+  .hero > div:first-child { max-width:390px; }
+  .trio { margin:0 0 18px; }
+  .trio-card { display:flex; align-items:center; gap:12px; justify-content:center; }
+  .trio-card img { width:52px; height:52px; margin:0; }
+  .hero-actions .btn-primary { background:#286450; color:white; border-color:#215741; }
+  .rescue-preview { justify-content:flex-end; }
+  @media(max-width:800px) {
+    .hero { padding-top:215px; background:linear-gradient(transparent 145px,#fffaf0 220px),url("docs/settings/seasons/01-spring.png") center top / 100% auto no-repeat, #fffaf0; }
+    .hero > div:first-child { max-width:none; }
+  }
 </style>
 </head>
 <body>
 <div class="wrap">
   <section class="hero">
     <div>
-      <div class="hero-tag">✦ 四季冒险主线 + 隐藏之屋独立解谜</div>
-      <h1>四季别墅闯关游戏</h1>
+      <div class="hero-tag">✦ 春日篇　·　花园历险</div>
+      <h1>四季别墅</h1>
       <p>
-        三位 19 岁的同龄好友在春日别墅开启全新探索！你既可以进入<b>四季冒险主线《春季花园 · 兔子回家》</b>，在斜俯视花园里操控领队、靠伙伴自动保护护送小兔子回家；也可以随时游玩<b>《隐藏之屋》独立解谜小游戏</b>。全程无攻击、无伤害、无失败惩罚。
+        喷泉和玫瑰园里各藏着一只走失的小兔子。和伙伴们穿过花丛，躲开毛球怪，把它们送回家吧。
       </p>
       <div class="hero-actions">
-        <a class="btn btn-primary" href="spring-rescue.html">▶ 进入主线：春季花园 · 兔子回家</a>
-        <a class="btn" href="level1.html">独立解谜：关上的暗室</a>
-        <a class="btn" href="level2.html">独立解谜：停摆的晚宴钟</a>
+        <a class="btn btn-primary" href="spring-rescue.html">▶ 出发去春季花园</a>
+        <a class="btn" href="level1.html">关上的暗室</a>
+        <a class="btn" href="level2.html">停摆的晚宴钟</a>
       </div>
     </div>
 
-    <div class="trio">
-      <div class="trio-card">
-        <img src="assets/common/avatars/yigao_face.png" alt="希林娜依高">
-        <b>希林娜依高</b>
-        <span>放大镜侦察位置<br>跟队提前预警怪物</span>
-      </div>
-      <div class="trio-card">
-        <img src="assets/common/avatars/yiyi_face.png" alt="希林娜依依">
-        <b>希林娜依依</b>
-        <span>向日葵全队加速 3 秒<br>遇逼近自动加速护队尾</span>
-      </div>
-      <div class="trio-card">
-        <img src="assets/common/avatars/secretary_face.png" alt="秘书">
-        <b>秘书</b>
-        <span>翻手账全队隐身 3 秒<br>遇险自动隐身甩开追击</span>
-      </div>
-    </div>
   </section>
 
   <div class="badge-bar">
@@ -174,38 +169,16 @@
 
   <!-- 四季冒险主线首关：春季花园 · 兔子回家 -->
   <div class="sec-head">
-    <h2>✦ 四季冒险主线 · 首关试玩</h2>
+    <h2>✦ 花园冒险</h2>
     <div class="season-pills">
       <span class="season-pill on">春季花园（可试玩）</span>
-      <span class="season-pill">夏 / 秋 / 冬（待试玩反馈后开放）</span>
+      <span class="season-pill">夏 · 秋 · 冬</span>
     </div>
   </div>
 
   <section class="featured-rescue">
     <a class="rescue-preview" href="spring-rescue.html">
-      <div class="big-ico" aria-hidden="true">
-        <svg viewBox="0 0 120 48" width="112" height="45">
-          <g stroke="#3c5431" stroke-width="2" stroke-linejoin="round">
-            <path d="M10 26 L26 12 L42 26 V42 H10 Z" fill="#fbf2e1"/>
-            <path d="M7 27 L26 10 L45 27" fill="none" stroke="#d96e4c" stroke-width="4" stroke-linecap="round"/>
-            <rect x="22" y="29" width="8" height="13" rx="3" fill="#9c6a44"/>
-          </g>
-          <g transform="translate(62,28)" stroke="#6d5647" stroke-width="1.8">
-            <ellipse cx="0" cy="4" rx="11" ry="8.5" fill="#fffdf9"/>
-            <circle cx="6" cy="-4" r="7" fill="#fffdf9"/>
-            <ellipse cx="4" cy="-14" rx="2.6" ry="6.5" fill="#fffdf9"/>
-            <ellipse cx="8" cy="-14" rx="2.6" ry="6.5" fill="#fffdf9"/>
-            <circle cx="8.5" cy="-5" r="1.3" fill="#3d2920" stroke="none"/>
-          </g>
-          <g transform="translate(98,24) rotate(-25)" fill="#ffd64b" stroke="#8a570c" stroke-width="1.8">
-            <circle cx="0" cy="-8" r="6"/>
-            <rect x="-2.2" y="-2" width="4.4" height="16" rx="1.5"/>
-            <rect x="2" y="7" width="5" height="3" rx="1"/>
-            <rect x="2" y="11.5" width="6" height="3" rx="1"/>
-          </g>
-        </svg>
-      </div>
-      <b>斜俯视跟随镜头 · 护送双兔回家</b>
+      <b>春季花园</b>
       <small id="rescueBadgeTag">主线首关 · 点击试玩</small>
     </a>
     <div class="rescue-info">
@@ -225,6 +198,24 @@
       </div>
     </div>
   </section>
+    <div class="trio">
+      <div class="trio-card">
+        <img src="assets/common/avatars/yigao_face.png" alt="希林娜依高">
+        <b>希林娜依高</b>
+        <span>放大镜侦察位置<br>跟队提前预警怪物</span>
+      </div>
+      <div class="trio-card">
+        <img src="assets/common/avatars/yiyi_face.png" alt="希林娜依依">
+        <b>希林娜依依</b>
+        <span>向日葵全队加速 3 秒<br>遇逼近自动加速护队尾</span>
+      </div>
+      <div class="trio-card">
+        <img src="assets/common/avatars/secretary_face.png" alt="秘书">
+        <b>秘书</b>
+        <span>翻手账全队隐身 3 秒<br>遇险自动隐身甩开追击</span>
+      </div>
+    </div>
+
 
   <!-- 保留的两关独立密室解谜小游戏 -->
   <div class="sec-head">
