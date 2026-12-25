@@ -8,6 +8,22 @@
   const PROGRESS_KEY = 'nn_game_progress_v1';
   const COOLDOWN_SEC = 12.0;
 
+  // 渲染排序描述项类型常量（避免每帧创建闭包）
+  const DRAW_HEDGE = 1;
+  const DRAW_FOUNTAIN = 2;
+  const DRAW_BENCH = 3;
+  const DRAW_ROSE_GATE = 4;
+  const DRAW_LANTERN = 5;
+  const DRAW_TREE = 6;
+  const DRAW_SIGNPOST = 7;
+  const DRAW_SAFE_ARCH = 8;
+  const DRAW_SAFE_ROOF = 9;
+  const DRAW_KEY = 10;
+  const DRAW_GEM = 11;
+  const DRAW_BUNNY = 12;
+  const DRAW_MONSTER = 13;
+  const DRAW_GIRL = 14;
+
   const ROLE_INFO = {
     yigao: {
       name: '希林娜依高',
@@ -34,6 +50,10 @@
       passiveDesc: '遇险自动隐身'
     }
   };
+
+  function playSound(name) {
+    window.RescueSound?.play(name);
+  }
 
   // 构建春季花园世界拓扑（1800 x 2160，远大于单屏视野 ~940 x 620）
   function createWorld() {
@@ -130,7 +150,7 @@
     colliders.push({ kind: 'rect', x: rg.x + rg.w - 8, y: rg.y, w: 18, h: rg.h + 8, blocksSight: false, tag: 'fence' });
     colliders.push({ kind: 'rect', x: rg.x, y: rg.y + rg.h - 10, w: leftEnd - rg.x, h: 18, blocksSight: false, tag: 'fence' });
     colliders.push({ kind: 'rect', x: rightStart, y: rg.y + rg.h - 10, w: rg.x + rg.w - rightStart, h: 18, blocksSight: false, tag: 'fence' });
-    // 玫瑰园大门动态门锁碰撞体（gateOnly: true）
+    // 玫瑰园大门动态门锁碰撞体（closedOnly: true）
     colliders.push({
       kind: 'rect',
       x: leftEnd,
@@ -181,7 +201,9 @@
       [-dy, y1 - ry],
       [dy, ry + rh - y1]
     ];
-    for (const [p, q] of checks) {
+    for (let i = 0; i < 4; i++) {
+      const p = checks[i][0];
+      const q = checks[i][1];
       if (Math.abs(p) < 1e-8) {
         if (q < 0) return false;
       } else {
@@ -212,7 +234,6 @@
   }
 
   function resolveEntityCollisions(world, gateOpen, ent, radius) {
-    // 世界边界限制
     ent.x = Math.max(76, Math.min(world.width - 76, ent.x));
     ent.y = Math.max(185, Math.min(world.height - 80, ent.y));
 
@@ -242,7 +263,6 @@
               ent.x = cx + (dx / d) * radius;
               ent.y = cy + (dy / d) * radius;
             } else {
-              // 实体中心落入矩形内部，向最近边推出
               const dl = Math.abs(ent.x - c.x);
               const dr = Math.abs(c.x + c.w - ent.x);
               const dt = Math.abs(ent.y - c.y);
@@ -260,7 +280,7 @@
   }
 
   function isPointBlocked(world, gateOpen, x, y, radius) {
-    if (x < 85 || x > world.width - 85 || y < 190 || y > world.height - 90) return true;
+    if (x < 76 || x > world.width - 76 || y < 185 || y > world.height - 80) return true;
     for (const c of world.colliders) {
       if (c.closedOnly && gateOpen) continue;
       if (c.kind === 'circle') {
@@ -274,25 +294,230 @@
     return false;
   }
 
+  // 检测两点连线是否全程无碰撞障碍（用于防穿墙补轨迹与拐角跟随）
+  function isSegmentWalkable(world, gateOpen, x1, y1, x2, y2, radius) {
+    const dist = Math.hypot(x2 - x1, y2 - y1);
+    if (dist < 1e-3) return !isPointBlocked(world, gateOpen, x2, y2, radius);
+    const steps = Math.max(1, Math.ceil(dist / 4));
+    for (let i = 1; i <= steps; i++) {
+      const t = i / steps;
+      if (isPointBlocked(world, gateOpen, x1 + (x2 - x1) * t, y1 + (y2 - y1) * t, radius)) {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  // 轻量网格 A* 绕障寻路（仅在切换领队直线受阻或门外兔子绕障入屋时按需调用，防止直线跨障碍穿墙）
+  function findWalkableWaypoints(world, gateOpen, fromX, fromY, toX, toY, radius) {
+    if (isSegmentWalkable(world, gateOpen, fromX, fromY, toX, toY, radius)) {
+      return [{ x: fromX, y: fromY }, { x: toX, y: toY }];
+    }
+
+    const cell = 18;
+    const cols = Math.ceil(world.width / cell);
+    const rows = Math.ceil(world.height / cell);
+    const clearance = Math.max(11, radius - 1);
+
+    const toCol = (x) => Math.max(1, Math.min(cols - 2, Math.round(x / cell)));
+    const toRow = (y) => Math.max(1, Math.min(rows - 2, Math.round(y / cell)));
+
+    let sc = toCol(fromX);
+    let sr = toRow(fromY);
+    let gc = toCol(toX);
+    let gr = toRow(toY);
+
+    const cellWalkable = (c, r) => {
+      if ((c === sc && r === sr) || (c === gc && r === gr)) return true;
+      return !isPointBlocked(world, gateOpen, c * cell, r * cell, clearance);
+    };
+
+    // 若起终点紧贴墙边导致格心落入半径内，就近微调到相邻可行格
+    if (isPointBlocked(world, gateOpen, sc * cell, sr * cell, clearance)) {
+      outerS: for (let dr = -2; dr <= 2; dr++) {
+        for (let dc = -2; dc <= 2; dc++) {
+          const nc = sc + dc;
+          const nr = sr + dr;
+          if (nc > 0 && nc < cols - 1 && nr > 0 && nr < rows - 1 &&
+              !isPointBlocked(world, gateOpen, nc * cell, nr * cell, clearance)) {
+            sc = nc; sr = nr; break outerS;
+          }
+        }
+      }
+    }
+    if (isPointBlocked(world, gateOpen, gc * cell, gr * cell, clearance)) {
+      outerG: for (let dr = -2; dr <= 2; dr++) {
+        for (let dc = -2; dc <= 2; dc++) {
+          const nc = gc + dc;
+          const nr = gr + dr;
+          if (nc > 0 && nc < cols - 1 && nr > 0 && nr < rows - 1 &&
+              !isPointBlocked(world, gateOpen, nc * cell, nr * cell, clearance)) {
+            gc = nc; gr = nr; break outerG;
+          }
+        }
+      }
+    }
+
+    const total = cols * rows;
+    const gScore = new Float32Array(total);
+    gScore.fill(1e9);
+    const parent = new Int32Array(total);
+    parent.fill(-1);
+    const closed = new Uint8Array(total);
+
+    const startIdx = sr * cols + sc;
+    const goalIdx = gr * cols + gc;
+    gScore[startIdx] = 0;
+
+    // 小顶堆 open list
+    const heapIdx = [startIdx];
+    const heapF = [Math.hypot(gc - sc, gr - sr)];
+    const pushHeap = (idx, f) => {
+      let i = heapIdx.length;
+      heapIdx.push(idx);
+      heapF.push(f);
+      while (i > 0) {
+        const p = (i - 1) >> 1;
+        if (heapF[p] <= heapF[i]) break;
+        const ti = heapIdx[p]; heapIdx[p] = heapIdx[i]; heapIdx[i] = ti;
+        const tf = heapF[p]; heapF[p] = heapF[i]; heapF[i] = tf;
+        i = p;
+      }
+    };
+    const popHeap = () => {
+      const top = heapIdx[0];
+      const lastI = heapIdx.pop();
+      const lastF = heapF.pop();
+      if (heapIdx.length > 0) {
+        heapIdx[0] = lastI;
+        heapF[0] = lastF;
+        let i = 0;
+        const n = heapIdx.length;
+        while (true) {
+          let smallest = i;
+          const l = i * 2 + 1;
+          const r = l + 1;
+          if (l < n && heapF[l] < heapF[smallest]) smallest = l;
+          if (r < n && heapF[r] < heapF[smallest]) smallest = r;
+          if (smallest === i) break;
+          const ti = heapIdx[smallest]; heapIdx[smallest] = heapIdx[i]; heapIdx[i] = ti;
+          const tf = heapF[smallest]; heapF[smallest] = heapF[i]; heapF[i] = tf;
+          i = smallest;
+        }
+      }
+      return top;
+    };
+
+    const dirs = [
+      [1, 0, 1], [-1, 0, 1], [0, 1, 1], [0, -1, 1],
+      [1, 1, 1.4142], [1, -1, 1.4142], [-1, 1, 1.4142], [-1, -1, 1.4142]
+    ];
+
+    let found = false;
+    let visited = 0;
+    while (heapIdx.length > 0 && visited < 6500) {
+      const cur = popHeap();
+      if (closed[cur]) continue;
+      closed[cur] = 1;
+      visited++;
+      if (cur === goalIdx) {
+        found = true;
+        break;
+      }
+      const cc = cur % cols;
+      const cr = (cur / cols) | 0;
+      const baseG = gScore[cur];
+
+      for (let d = 0; d < 8; d++) {
+        const dc = dirs[d][0];
+        const dr = dirs[d][1];
+        const nc = cc + dc;
+        const nr = cr + dr;
+        if (nc <= 0 || nc >= cols - 1 || nr <= 0 || nr >= rows - 1) continue;
+        const nIdx = nr * cols + nc;
+        if (closed[nIdx] || !cellWalkable(nc, nr)) continue;
+        // 斜向移动禁止切障碍拐角
+        if (dc !== 0 && dr !== 0 && (!cellWalkable(cc + dc, cr) || !cellWalkable(cc, cr + dr))) continue;
+
+        const ng = baseG + dirs[d][2];
+        if (ng < gScore[nIdx]) {
+          gScore[nIdx] = ng;
+          parent[nIdx] = cur;
+          pushHeap(nIdx, ng + Math.hypot(gc - nc, gr - nr));
+        }
+      }
+    }
+
+    if (!found) return null;
+
+    const raw = [{ x: toX, y: toY }];
+    let cur = goalIdx;
+    while (cur !== -1 && cur !== startIdx) {
+      const cc = cur % cols;
+      const cr = (cur / cols) | 0;
+      raw.push({ x: cc * cell, y: cr * cell });
+      cur = parent[cur];
+    }
+    raw.push({ x: fromX, y: fromY });
+    raw.reverse();
+
+    // 视线拉直平滑（仅保留必要的绕障拐点）
+    const smooth = [raw[0]];
+    let anchor = 0;
+    while (anchor < raw.length - 1) {
+      let furthest = anchor + 1;
+      for (let j = raw.length - 1; j > anchor + 1; j--) {
+        if (isSegmentWalkable(world, gateOpen, raw[anchor].x, raw[anchor].y, raw[j].x, raw[j].y, clearance)) {
+          furthest = j;
+          break;
+        }
+      }
+      smooth.push(raw[furthest]);
+      anchor = furthest;
+    }
+    return smooth;
+  }
+
   function isInSafeHouse(world, x, y) {
     const sh = world.safeHouse;
     return x >= sh.x + 16 && x <= sh.x + sh.w - 16 && y >= sh.y + 12 && y <= sh.y + sh.h - 14;
   }
 
-  function recordSpringRescueCompletion(gemsCount) {
+  // 同一存档 spring-rescue 下追加 bestTimeSec 和 completions，完整兼容旧档
+  function recordSpringRescueCompletion(gemsCount, elapsedSec) {
     try {
       const raw = localStorage.getItem(PROGRESS_KEY);
-      const p = raw ? JSON.parse(raw) : { badges: {} };
-      p.badges = p.badges || {};
-      const prevGems = (p.badges['spring-rescue'] && p.badges['spring-rescue'].gems) || 0;
-      p.badges['spring-rescue'] = {
+      const parsed = raw ? JSON.parse(raw) : null;
+      const p = (parsed && typeof parsed === 'object') ? parsed : { badges: {} };
+      p.badges = (p.badges && typeof p.badges === 'object') ? p.badges : {};
+
+      const prev = (p.badges['spring-rescue'] && typeof p.badges['spring-rescue'] === 'object')
+        ? p.badges['spring-rescue']
+        : {};
+      const prevGems = Number.isFinite(prev.gems) ? prev.gems : 0;
+      const hadLegacyClear = Boolean(prev.unlockedAt || prev.name || Number.isFinite(prev.gems));
+      const prevCompletions = (Number.isFinite(prev.completions) && prev.completions >= 0)
+        ? prev.completions
+        : (hadLegacyClear ? 1 : 0);
+      const curTimeSec = Math.max(1, Math.round(elapsedSec));
+      const prevBest = (Number.isFinite(prev.bestTimeSec) && prev.bestTimeSec > 0)
+        ? prev.bestTimeSec
+        : Infinity;
+
+      p.badges['spring-rescue'] = Object.assign({}, prev, {
         name: '兔子回家徽章',
         levelTitle: '春季花园 · 兔子回家',
         gems: Math.max(prevGems, gemsCount),
+        bestTimeSec: Math.min(prevBest, curTimeSec),
+        completions: prevCompletions + 1,
         unlockedAt: Date.now()
-      };
+      });
       localStorage.setItem(PROGRESS_KEY, JSON.stringify(p));
     } catch (_) {}
+  }
+
+  function compareByY(a, b) {
+    return a.y - b.y;
   }
 
   // ============================================================================
@@ -303,36 +528,125 @@
     const ctx = canvas.getContext('2d');
     const world = createWorld();
 
+    // 一次性缓存全部 DOM 节点，杜绝每帧 getElementById / querySelectorAll
+    const dom = {
+      bannerToast: document.getElementById('bannerToast'),
+      bannerAvatar: document.getElementById('bannerAvatar'),
+      bannerText: document.getElementById('bannerText'),
+      joyZone: document.getElementById('joyZone'),
+      joyKnob: document.getElementById('joyKnob'),
+      statRabbit: document.getElementById('statRabbit'),
+      statRabbitNote: document.getElementById('statRabbitNote'),
+      rabbitPill: document.getElementById('rabbitPill'),
+      statKey: document.getElementById('statKey'),
+      keyPill: document.getElementById('keyPill'),
+      statGem: document.getElementById('statGem'),
+      skillBtn: document.getElementById('skillBtn'),
+      skIco: document.getElementById('skIco'),
+      skName: document.getElementById('skName'),
+      skCdText: document.getElementById('skCdText'),
+      replayTopBtn: document.getElementById('replayTopBtn'),
+      winModal: document.getElementById('winModal'),
+      winTime: document.getElementById('winTime'),
+      winRabbits: document.getElementById('winRabbits'),
+      winGems: document.getElementById('winGems'),
+      winReplayBtn: document.getElementById('winReplayBtn'),
+      winWatchBtn: document.getElementById('winWatchBtn'),
+      leaderBtns: []
+    };
+    document.querySelectorAll('.leader-btn').forEach((btn) => {
+      dom.leaderBtns.push({
+        role: btn.dataset.role,
+        btn,
+        badge: btn.querySelector('.cd-badge')
+      });
+    });
 
-    const $ = (id) => document.getElementById(id);
+    // HUD 脏检查缓存：仅在状态真正变化时才更新对应 DOM 与 SVG
+    const hudCache = {
+      rescuedCount: -1,
+      followingCount: -1,
+      keyStatus: -1,
+      gemsCount: -1,
+      gemsTotal: -1,
+      leader: '',
+      skillCooling: null,
+      skillCdSec: -1,
+      roleActive: { yigao: null, yiyi: null, secretary: null },
+      roleCdSec: { yigao: -1, yiyi: -1, secretary: -1 }
+    };
+
+    function invalidateHUDCache() {
+      hudCache.rescuedCount = -1;
+      hudCache.followingCount = -1;
+      hudCache.keyStatus = -1;
+      hudCache.gemsCount = -1;
+      hudCache.gemsTotal = -1;
+      hudCache.leader = '';
+      hudCache.skillCooling = null;
+      hudCache.skillCdSec = -1;
+      hudCache.roleActive.yigao = null;
+      hudCache.roleActive.yiyi = null;
+      hudCache.roleActive.secretary = null;
+      hudCache.roleCdSec.yigao = -1;
+      hudCache.roleCdSec.yiyi = -1;
+      hudCache.roleCdSec.secretary = -1;
+    }
+
+    // 预构建静态深度排序描述项（零每帧闭包分配）
+    const staticDrawItems = [];
+    for (const h of world.hedges) {
+      staticDrawItems.push({ y: h.y + h.h, kind: DRAW_HEDGE, ref: h });
+    }
+    staticDrawItems.push({ y: world.fountain.y + 18, kind: DRAW_FOUNTAIN, ref: world.fountain });
+    staticDrawItems.push({ y: world.bench.y + 8, kind: DRAW_BENCH, ref: world.bench });
+    staticDrawItems.push({ y: world.roseGarden.y + world.roseGarden.h, kind: DRAW_ROSE_GATE, ref: world.roseGarden });
+    for (const p of world.lanterns) {
+      staticDrawItems.push({ y: p.y + 4, kind: DRAW_LANTERN, ref: p });
+    }
+    for (const t of world.trees) {
+      staticDrawItems.push({ y: t.y + 6, kind: DRAW_TREE, ref: t });
+    }
+    for (const sp of world.signposts) {
+      staticDrawItems.push({ y: sp.y + 4, kind: DRAW_SIGNPOST, ref: sp });
+    }
+    staticDrawItems.push({ y: world.safeHouse.y + 24, kind: DRAW_SAFE_ARCH, ref: world.safeHouse });
+    staticDrawItems.push({ y: world.safeHouse.y + world.safeHouse.h + 10, kind: DRAW_SAFE_ROOF, ref: world.safeHouse });
+
+    const drawList = [];
+    let keyDrawItem = null;
+    let gemDrawItems = [];
+    let bunnyDrawItems = [];
+    let monsterDrawItems = [];
+    let girlDrawItems = [];
+    const girlDrawOpts = { time: 0, isLeader: false, invisible: false, speedBoost: false, invuln: false };
+    const camViewObj = { x: 0, y: 0 };
+
     let toastTimer = null;
 
     function showBanner(text, roleOrStyle) {
-      const el = $('bannerToast');
-      const img = $('bannerAvatar');
-      const txt = $('bannerText');
+      const el = dom.bannerToast;
+      const img = dom.bannerAvatar;
+      const txt = dom.bannerText;
+      if (!el || !txt) return;
       el.className = 'banner-toast show';
       if (roleOrStyle === 'protect-yiyi') {
         el.classList.add('protect-yiyi');
-        img.src = ROLE_INFO.yiyi.avatar;
-        img.style.display = '';
+        if (img) { img.src = ROLE_INFO.yiyi.avatar; img.style.display = ''; }
       } else if (roleOrStyle === 'protect-secretary') {
         el.classList.add('protect-secretary');
-        img.src = ROLE_INFO.secretary.avatar;
-        img.style.display = '';
+        if (img) { img.src = ROLE_INFO.secretary.avatar; img.style.display = ''; }
       } else if (ROLE_INFO[roleOrStyle]) {
-        img.src = ROLE_INFO[roleOrStyle].avatar;
-        img.style.display = '';
+        if (img) { img.src = ROLE_INFO[roleOrStyle].avatar; img.style.display = ''; }
       } else {
         if (roleOrStyle === 'warn') el.classList.add('warn');
-        img.style.display = 'none';
+        if (img) img.style.display = 'none';
       }
       txt.textContent = text;
       clearTimeout(toastTimer);
       toastTimer = setTimeout(() => el.classList.remove('show'), 2900);
     }
 
-    // 初始游戏状态
     let state = null;
 
     function createInitialMonsters() {
@@ -340,7 +654,6 @@
         {
           id: 1,
           name: '北门毛球怪',
-          // 在玫瑰园门外岔路下方巡逻：玩家在岔路口(900,560)可直接看到它及中央/东侧两条路入口
           waypoints: [[755, 745], [1035, 745], [985, 895], [785, 895]],
           wpIdx: 0,
           x: 785,
@@ -353,7 +666,7 @@
           chaseSpeed: 148,
           sightRange: 235,
           fovHalf: 0.92,
-          state: 'patrol', // 'patrol' | 'alert' | 'chase'
+          state: 'patrol',
           alertTimer: 0,
           chaseElapsed: 0,
           loseSightTimer: 0,
@@ -364,7 +677,6 @@
         {
           id: 2,
           name: '西庭毛球怪',
-          // 在西侧树篱岛与喷泉西侧之间巡逻：方便测试绕树篱遮挡视线，且不干扰南边安全点(900,1435)与第一只兔子(1015,1315)
           waypoints: [[725, 1020], [725, 1215], [440, 1160], [440, 975]],
           wpIdx: 0,
           x: 725,
@@ -409,12 +721,14 @@
 
       state = {
         elapsed: 0,
-        leader: 'yigao', // 开局操控橙衣依高
+        leader: 'yigao',
         order: ['yigao', 'yiyi', 'secretary'],
         girls,
         girlsById,
         trail: buildSeededTrail(startX, startY, 0, -1),
         atStart: true,
+        stepDistAcc: 0,
+        stepCooldown: 0,
         cooldowns: { yigao: 0, yiyi: 0, secretary: 0 },
         scanTimer: 0,
         speedTimer: 0,
@@ -426,10 +740,8 @@
         key: { x: 392, y: 855, r: 22, collected: false },
         gateOpen: false,
         bunnies: [
-          // 第一只兔子：中央喷泉东南侧花边，靠近即跟队
-          { id: 1, name: '樱花兔', x: 1018, y: 1315, r: 14, facing: Math.PI, moving: false, state: 'waiting', pickupLock: 0, playAngle: 0 },
-          // 第二只兔子：北边玫瑰园栅栏门内
-          { id: 2, name: '玫瑰兔', x: 900, y: 332, r: 14, facing: Math.PI / 2, moving: false, state: 'waiting', pickupLock: 0, playAngle: Math.PI }
+          { id: 1, name: '樱花兔', x: 1018, y: 1315, r: 14, facing: Math.PI, moving: false, state: 'waiting', pickupLock: 0, playAngle: 0, homePull: 0, doorWaypoints: null },
+          { id: 2, name: '玫瑰兔', x: 900, y: 332, r: 14, facing: Math.PI / 2, moving: false, state: 'waiting', pickupLock: 0, playAngle: Math.PI, homePull: 0, doorWaypoints: null }
         ],
         rescuedIds: {},
         rescuedCount: 0,
@@ -448,27 +760,97 @@
         lastHelper: ''
       };
 
-      $('winModal').classList.remove('show');
+      // 为本局动态实体预绑定渲染描述对象（避免每帧分配对象与闭包）
+      keyDrawItem = { y: state.key.y, kind: DRAW_KEY, ref: state.key };
+      gemDrawItems = state.gems.map((gem) => ({ y: gem.y, kind: DRAW_GEM, ref: gem }));
+      bunnyDrawItems = state.bunnies.map((b) => ({ y: b.y, kind: DRAW_BUNNY, ref: b }));
+      monsterDrawItems = state.monsters.map((m) => ({ y: m.y, kind: DRAW_MONSTER, ref: m }));
+      girlDrawItems = state.girls.map((g) => ({ y: g.y, kind: DRAW_GIRL, ref: g }));
+
+      if (dom.winModal) dom.winModal.classList.remove('show');
+      invalidateHUDCache();
       updateHUD();
       showBanner('沿花瓣小径去中央喷泉找第一只小兔子吧！', 'yigao');
     }
 
-    // 切换领队：保留队伍、冷却、钥匙、兔子与全部任务状态，平滑衔接轨迹
+    // 辅助：将一段确认无障碍的折线按 5px 步长压入轨迹头部
+    function prependWalkablePolylineToTrail(waypoints) {
+      for (let w = 0; w < waypoints.length - 1; w++) {
+        const a = waypoints[w];
+        const b = waypoints[w + 1];
+        const dx = b.x - a.x;
+        const dy = b.y - a.y;
+        const dist = Math.hypot(dx, dy);
+        const steps = Math.max(1, Math.ceil(dist / 5));
+        for (let i = 1; i <= steps; i++) {
+          const t = i / steps;
+          state.trail.unshift({ x: a.x + dx * t, y: a.y + dy * t });
+        }
+      }
+      if (state.trail.length > 700) state.trail.length = 700;
+    }
+
+    // 切换领队：禁止直线跨障碍补轨迹，沿既有无障轨迹或绕障路径衔接，防穿墙
     function switchLeader(role) {
       if (!ROLE_INFO[role] || state.leader === role) return;
       const prevLeader = state.girlsById[state.leader];
       const nextLeader = state.girlsById[role];
+      const checkR = Math.max(12, nextLeader.r - 1);
 
-      // 将旧领队到新领队之间的连线补入路径头部，确保身后伙伴和兔子平滑绕行不瞬移穿墙
-      const dx = nextLeader.x - prevLeader.x;
-      const dy = nextLeader.y - prevLeader.y;
-      const dist = Math.hypot(dx, dy);
-      const steps = Math.max(1, Math.ceil(dist / 5));
-      for (let i = 1; i <= steps; i++) {
-        const t = i / steps;
-        state.trail.unshift({ x: prevLeader.x + dx * t, y: prevLeader.y + dy * t });
+      if (isSegmentWalkable(world, state.gateOpen, prevLeader.x, prevLeader.y, nextLeader.x, nextLeader.y, checkR)) {
+        // 1. 直线无任何障碍时，直接安全细分衔接
+        prependWalkablePolylineToTrail([
+          { x: prevLeader.x, y: prevLeader.y },
+          { x: nextLeader.x, y: nextLeader.y }
+        ]);
+      } else {
+        // 2. 直线受阻：优先沿原领队刚走过的无障碍历史轨迹回溯到新领队所在拐角
+        let trailIdx = -1;
+        let bestD = Infinity;
+        const scanMax = Math.min(state.trail.length, 220);
+        let chainClean = true;
+        for (let i = 0; i < scanMax; i++) {
+          if (i > 0 && !isSegmentWalkable(world, state.gateOpen, state.trail[i - 1].x, state.trail[i - 1].y, state.trail[i].x, state.trail[i].y, checkR)) {
+            chainClean = false;
+            break;
+          }
+          const pt = state.trail[i];
+          const d = Math.hypot(nextLeader.x - pt.x, nextLeader.y - pt.y);
+          if (d < bestD && isSegmentWalkable(world, state.gateOpen, pt.x, pt.y, nextLeader.x, nextLeader.y, checkR)) {
+            bestD = d;
+            trailIdx = i;
+            if (d <= 24) break;
+          }
+        }
+
+        if (chainClean && trailIdx >= 0) {
+          const poly = [{ x: prevLeader.x, y: prevLeader.y }];
+          for (let i = 0; i <= trailIdx; i++) {
+            poly.push({ x: state.trail[i].x, y: state.trail[i].y });
+          }
+          poly.push({ x: nextLeader.x, y: nextLeader.y });
+          prependWalkablePolylineToTrail(poly);
+        } else {
+          // 3. 历史轨迹未覆盖时，用网格 A* 计算绕过树篱/围墙的无障碍折线
+          const astarWaypoints = findWalkableWaypoints(
+            world, state.gateOpen, prevLeader.x, prevLeader.y, nextLeader.x, nextLeader.y, checkR
+          );
+          if (astarWaypoints && astarWaypoints.length >= 2) {
+            prependWalkablePolylineToTrail(astarWaypoints);
+          } else {
+            // 极端隔离兜底：绝不跨墙拉直线，直接从新领队脚下重建安全起点轨迹
+            const fx = Math.cos(nextLeader.facing) || 0;
+            const fy = Math.sin(nextLeader.facing) || -1;
+            const cleanPts = [];
+            for (let i = 0; i < 65; i++) {
+              const pt = { x: nextLeader.x - fx * i * 3, y: nextLeader.y - fy * i * 3 };
+              resolveEntityCollisions(world, state.gateOpen, pt, nextLeader.r);
+              cleanPts.push(pt);
+            }
+            state.trail = cleanPts;
+          }
+        }
       }
-      if (state.trail.length > 700) state.trail.length = 700;
 
       state.atStart = false;
       state.leader = role;
@@ -484,6 +866,7 @@
         return false;
       }
       state.cooldowns[role] = COOLDOWN_SEC;
+      playSound('skill');
 
       if (role === 'yigao') {
         state.scanTimer = 5.0;
@@ -491,7 +874,7 @@
         showBanner('✦ 依高举起放大镜：已标出钥匙、兔子与附近毛球怪！', 'yigao');
       } else if (role === 'yiyi') {
         state.speedTimer = 3.0;
-        state.autoStaggerTimer = 0.95; // 与隐身错开触发
+        state.autoStaggerTimer = 0.95;
         state.lastHelper = isAuto ? 'yiyi-auto' : 'yiyi-manual';
         showBanner(
           isAuto ? '✦ 希林娜依依自动保护：全队加速 3 秒！' : '✦ 希林娜依依举起向日葵：全队加速 3 秒！',
@@ -501,7 +884,6 @@
         state.invisTimer = 3.0;
         state.autoStaggerTimer = 0.95;
         state.lastHelper = isAuto ? 'secretary-auto' : 'secretary-manual';
-        // 隐身立即让所有追击/警戒中的毛球怪失去目标
         for (const m of state.monsters) {
           if (m.state === 'chase' || m.state === 'alert') {
             m.state = 'patrol';
@@ -518,10 +900,14 @@
       return true;
     }
 
-    // 沿领队历史轨迹采样弧长位置（确保伙伴和兔子沿领队走过的路绕过花坛与树篱）
+    // 沿领队历史轨迹采样弧长位置（附加索引以便在拐角阻挡时沿轨迹中间点绕行）
     function sampleTrailAtDistance(targetDist) {
       const tr = state.trail;
-      if (tr.length === 0) return { x: 900, y: 1885, facing: -Math.PI / 2 };
+      if (tr.length === 0) return { x: 900, y: 1885, facing: -Math.PI / 2, idx: 0 };
+      if (targetDist <= 0) {
+        const f = tr.length > 1 ? Math.atan2(tr[0].y - tr[1].y, tr[0].x - tr[1].x) : -Math.PI / 2;
+        return { x: tr[0].x, y: tr[0].y, facing: f, idx: 0 };
+      }
       let acc = 0;
       for (let i = 0; i < tr.length - 1; i++) {
         const a = tr[i];
@@ -532,16 +918,50 @@
           return {
             x: a.x + (b.x - a.x) * t,
             y: a.y + (b.y - a.y) * t,
-            facing: Math.atan2(a.y - b.y, a.x - b.x)
+            facing: Math.atan2(a.y - b.y, a.x - b.x),
+            idx: i
           };
         }
         acc += seg;
       }
       const last = tr[tr.length - 1];
-      return { x: last.x, y: last.y, facing: -Math.PI / 2 };
+      return { x: last.x, y: last.y, facing: -Math.PI / 2, idx: tr.length - 1 };
     }
 
-    // 寻找最近的安全路边草丛点（碰到兔子时仅该兔子就近躲到路边，靠近可重新带走）
+    // 若跟随者与目标采样点之间恰好隔着拐角障碍，则在轨迹上选取最近的可直达过渡点，杜绝卡墙或切角
+    function steerAlongTrail(ent, target, maxStep) {
+      let aimX = target.x;
+      let aimY = target.y;
+      const distDirect = Math.hypot(aimX - ent.x, aimY - ent.y);
+      if (distDirect > 12 && !isSegmentWalkable(world, state.gateOpen, ent.x, ent.y, aimX, aimY, Math.max(10, ent.r - 3))) {
+        const tr = state.trail;
+        const startI = Math.min(tr.length - 1, (target.idx || 0) + 48);
+        const endI = Math.max(0, target.idx || 0);
+        for (let i = endI; i <= startI; i++) {
+          const pt = tr[i];
+          if (Math.hypot(pt.x - ent.x, pt.y - ent.y) > 4 &&
+              isSegmentWalkable(world, state.gateOpen, ent.x, ent.y, pt.x, pt.y, Math.max(10, ent.r - 3))) {
+            aimX = pt.x;
+            aimY = pt.y;
+            break;
+          }
+        }
+      }
+      const dx = aimX - ent.x;
+      const dy = aimY - ent.y;
+      const d = Math.hypot(dx, dy);
+      if (d <= 2.5) return 0;
+      const prevX = ent.x;
+      const prevY = ent.y;
+      const step = Math.min(d, maxStep);
+      ent.x += (dx / d) * step;
+      ent.y += (dy / d) * step;
+      resolveEntityCollisions(world, state.gateOpen, ent, ent.r);
+      ent.facing = Math.atan2(dy, dx);
+      return Math.hypot(ent.x - prevX, ent.y - prevY);
+    }
+
+    // 寻找最近的安全路边草丛点
     function findNearestRoadsideSpot(bx, by, mx, my) {
       const awayAngle = Math.atan2(by - my, bx - mx);
       const offsets = [0, 0.55, -0.55, 1.1, -1.1, 1.65, -1.65, Math.PI];
@@ -550,7 +970,6 @@
           const ang = awayAngle + da;
           const tx = bx + Math.cos(ang) * dist;
           const ty = by + Math.sin(ang) * dist;
-          // 不能落入未开启的玫瑰园内或障碍物内
           if (!state.gateOpen && ty < world.roseGarden.y + world.roseGarden.h + 14 &&
               tx > world.roseGarden.x - 10 && tx < world.roseGarden.x + world.roseGarden.w + 10) {
             continue;
@@ -563,8 +982,9 @@
       return { x: world.fountainSafeSpot.x + 38, y: world.fountainSafeSpot.y };
     }
 
-    // 碰到姑娘：全队连同跟随的兔子退回中央喷泉旁安全点，短暂无敌，怪物归位，保留钥匙/开门/已救数/宝石
+    // 碰到姑娘：全队连同跟随的兔子退回中央喷泉旁安全点，短暂无敌，怪物归位
     function recoverTeamAtFountain() {
+      playSound('hit');
       const sp = world.fountainSafeSpot;
       const leader = state.girlsById[state.leader];
       leader.x = sp.x;
@@ -572,6 +992,7 @@
       leader.facing = -Math.PI / 2;
       leader.speed = 0;
 
+      state.atStart = false;
       state.trail = buildSeededTrail(sp.x, sp.y, 0, -1);
       const c1 = state.girlsById[state.order[1]];
       const c2 = state.girlsById[state.order[2]];
@@ -589,10 +1010,11 @@
           b.x = sp.x + (bIdx === 1 ? -14 : 14);
           b.y = sp.y + 78 + bIdx * 28;
           b.moving = false;
+          b.homePull = 0;
+          b.doorWaypoints = null;
         }
       }
 
-      // 全部怪物归位恢复巡逻
       for (const m of state.monsters) {
         m.x = m.homeX;
         m.y = m.homeY;
@@ -628,9 +1050,8 @@
       keysDown[e.key.toLowerCase()] = false;
     });
 
-    // 虚拟摇杆指针事件（兼容触摸屏与鼠标拖拽）
-    const joyZone = $('joyZone');
-    const joyKnob = $('joyKnob');
+    const joyZone = dom.joyZone;
+    const joyKnob = dom.joyKnob;
     function updateJoystickFromEvent(e) {
       const rect = joyZone.getBoundingClientRect();
       const cx = rect.left + rect.width / 2;
@@ -652,33 +1073,36 @@
       joyInput.dx = 0;
       joyInput.dy = 0;
       joyInput.pointerId = null;
-      joyKnob.style.transform = 'translate(0px,0px)';
+      if (joyKnob) joyKnob.style.transform = 'translate(0px,0px)';
     }
-    joyZone.addEventListener('pointerdown', (e) => {
-      joyInput.active = true;
-      joyInput.pointerId = e.pointerId;
-      joyZone.setPointerCapture(e.pointerId);
-      updateJoystickFromEvent(e);
-    });
-    joyZone.addEventListener('pointermove', (e) => {
-      if (!joyInput.active || e.pointerId !== joyInput.pointerId) return;
-      updateJoystickFromEvent(e);
-    });
-    joyZone.addEventListener('pointerup', resetJoystick);
-    joyZone.addEventListener('pointercancel', resetJoystick);
+    if (joyZone) {
+      joyZone.addEventListener('pointerdown', (e) => {
+        joyInput.active = true;
+        joyInput.pointerId = e.pointerId;
+        joyZone.setPointerCapture(e.pointerId);
+        updateJoystickFromEvent(e);
+      });
+      joyZone.addEventListener('pointermove', (e) => {
+        if (!joyInput.active || e.pointerId !== joyInput.pointerId) return;
+        updateJoystickFromEvent(e);
+      });
+      joyZone.addEventListener('pointerup', resetJoystick);
+      joyZone.addEventListener('pointercancel', resetJoystick);
+    }
 
-    // 底部角色卡与技能按钮绑定
-    document.querySelectorAll('.leader-btn').forEach((btn) => {
-      btn.addEventListener('click', () => switchLeader(btn.dataset.role));
+    dom.leaderBtns.forEach((item) => {
+      item.btn.addEventListener('click', () => switchLeader(item.role));
     });
-    $('skillBtn').addEventListener('click', () => castSkill(state.leader, false));
-    $('replayTopBtn').addEventListener('click', resetGame);
-    $('winReplayBtn').addEventListener('click', resetGame);
-    $('winWatchBtn').addEventListener('click', () => {
-      state.winModalDismissed = true;
-      $('winModal').classList.remove('show');
-      showBanner('两只小兔子正在安全屋小院里开心地玩耍呢！随时可点右上「重玩」再来一局～', 'yiyi');
-    });
+    if (dom.skillBtn) dom.skillBtn.addEventListener('click', () => castSkill(state.leader, false));
+    if (dom.replayTopBtn) dom.replayTopBtn.addEventListener('click', resetGame);
+    if (dom.winReplayBtn) dom.winReplayBtn.addEventListener('click', resetGame);
+    if (dom.winWatchBtn) {
+      dom.winWatchBtn.addEventListener('click', () => {
+        state.winModalDismissed = true;
+        if (dom.winModal) dom.winModal.classList.remove('show');
+        showBanner('两只小兔子正在安全屋小院里开心地玩耍呢！随时可点右上「重玩」再来一局～', 'yiyi');
+      });
+    }
 
     function getMoveVector() {
       let vx = 0;
@@ -699,49 +1123,89 @@
       return { x: 0, y: 0 };
     }
 
-    // HUD 状态刷新
+    // 按状态脏检查刷新 HUD 与 SVG（状态不变时 0 DOM 写入、0 SVG 重解析）
     function updateHUD() {
-      const following = state.bunnies.filter((b) => b.state === 'following').length;
-      $('statRabbit').textContent = state.rescuedCount + ' / 2';
-      $('statRabbitNote').textContent = following > 0 ? '（跟队 ' + following + '）' : '已回家';
-      $('rabbitPill').classList.toggle('highlight', following > 0);
+      let following = 0;
+      for (let i = 0; i < state.bunnies.length; i++) {
+        if (state.bunnies[i].state === 'following') following++;
+      }
 
-      $('statKey').textContent = state.gateOpen ? '已开门' : (state.key.collected ? '已拿到' : '未拿到');
-      $('keyPill').classList.toggle('highlight', state.key.collected && !state.gateOpen);
+      if (hudCache.rescuedCount !== state.rescuedCount) {
+        hudCache.rescuedCount = state.rescuedCount;
+        if (dom.statRabbit) dom.statRabbit.textContent = state.rescuedCount + ' / 2';
+      }
+      if (hudCache.followingCount !== following) {
+        hudCache.followingCount = following;
+        if (dom.statRabbitNote) dom.statRabbitNote.textContent = following > 0 ? '（跟队 ' + following + '）' : '已回家';
+        if (dom.rabbitPill) dom.rabbitPill.classList.toggle('highlight', following > 0);
+      }
 
-      $('statGem').textContent = state.gemsCount + ' / ' + state.gems.length;
+      const keyStatus = state.gateOpen ? 2 : (state.key.collected ? 1 : 0);
+      if (hudCache.keyStatus !== keyStatus) {
+        hudCache.keyStatus = keyStatus;
+        if (dom.statKey) dom.statKey.textContent = keyStatus === 2 ? '已开门' : (keyStatus === 1 ? '已拿到' : '未拿到');
+        if (dom.keyPill) dom.keyPill.classList.toggle('highlight', keyStatus === 1);
+      }
 
-      document.querySelectorAll('.leader-btn').forEach((btn) => {
-        const r = btn.dataset.role;
-        btn.classList.toggle('active', state.leader === r);
-        const cd = state.cooldowns[r];
-        const badge = btn.querySelector('.cd-badge');
-        if (cd > 0.05) {
-          badge.classList.add('on');
-          badge.textContent = Math.ceil(cd) + 's';
-        } else {
-          badge.classList.remove('on');
+      const gemsTotal = state.gems.length;
+      if (hudCache.gemsCount !== state.gemsCount || hudCache.gemsTotal !== gemsTotal) {
+        hudCache.gemsCount = state.gemsCount;
+        hudCache.gemsTotal = gemsTotal;
+        if (dom.statGem) dom.statGem.textContent = state.gemsCount + ' / ' + gemsTotal;
+      }
+
+      for (let i = 0; i < dom.leaderBtns.length; i++) {
+        const item = dom.leaderBtns[i];
+        const r = item.role;
+        const isAct = state.leader === r;
+        if (hudCache.roleActive[r] !== isAct) {
+          hudCache.roleActive[r] = isAct;
+          item.btn.classList.toggle('active', isAct);
         }
-      });
+        const cd = state.cooldowns[r];
+        const cdSec = cd > 0.05 ? Math.ceil(cd) : 0;
+        if (hudCache.roleCdSec[r] !== cdSec) {
+          hudCache.roleCdSec[r] = cdSec;
+          if (item.badge) {
+            if (cdSec > 0) {
+              item.badge.classList.add('on');
+              item.badge.textContent = cdSec + 's';
+            } else {
+              item.badge.classList.remove('on');
+            }
+          }
+        }
+      }
 
-      const skBtn = $('skillBtn');
-      const info = ROLE_INFO[state.leader];
+      if (hudCache.leader !== state.leader) {
+        hudCache.leader = state.leader;
+        const info = ROLE_INFO[state.leader];
+        if (dom.skillBtn) dom.skillBtn.dataset.role = state.leader;
+        if (dom.skIco) dom.skIco.innerHTML = info.skillSvg;
+        if (dom.skName) dom.skName.textContent = info.skillName;
+      }
+
       const curCd = state.cooldowns[state.leader];
-      skBtn.dataset.role = state.leader;
-      skBtn.classList.toggle('cooling', curCd > 0.05);
-      $('skIco').innerHTML = info.skillSvg;
-      $('skName').textContent = info.skillName;
-      $('skCdText').textContent = curCd > 0.05 ? Math.ceil(curCd) + 's' : '';
+      const curCdSec = curCd > 0.05 ? Math.ceil(curCd) : 0;
+      const isCooling = curCdSec > 0;
+      if (hudCache.skillCooling !== isCooling) {
+        hudCache.skillCooling = isCooling;
+        if (dom.skillBtn) dom.skillBtn.classList.toggle('cooling', isCooling);
+      }
+      if (hudCache.skillCdSec !== curCdSec) {
+        hudCache.skillCdSec = curCdSec;
+        if (dom.skCdText) dom.skCdText.textContent = curCdSec > 0 ? curCdSec + 's' : '';
+      }
     }
 
     function showVictoryModal() {
       const sec = Math.max(1, Math.round(state.elapsed));
       const m = Math.floor(sec / 60);
       const s = sec % 60;
-      $('winTime').textContent = (m > 0 ? m + '分' : '') + s + '秒';
-      $('winRabbits').textContent = '2 / 2';
-      $('winGems').textContent = state.gemsCount + ' / ' + state.gems.length;
-      $('winModal').classList.add('show');
+      if (dom.winTime) dom.winTime.textContent = (m > 0 ? m + '分' : '') + s + '秒';
+      if (dom.winRabbits) dom.winRabbits.textContent = '2 / 2';
+      if (dom.winGems) dom.winGems.textContent = state.gemsCount + ' / ' + state.gems.length;
+      if (dom.winModal) dom.winModal.classList.add('show');
     }
 
     // ============================================================================
@@ -750,7 +1214,7 @@
     function update(dt) {
       state.elapsed += dt;
 
-      // 1. 冷却与状态计时递减（按角色独立冷却，切换不重置）
+      // 1. 冷却与状态计时递减
       for (const r of ['yigao', 'yiyi', 'secretary']) {
         if (state.cooldowns[r] > 0) state.cooldowns[r] = Math.max(0, state.cooldowns[r] - dt);
       }
@@ -761,8 +1225,9 @@
       if (state.autoStaggerTimer > 0) state.autoStaggerTimer = Math.max(0, state.autoStaggerTimer - dt);
       if (state.warnHintCooldown > 0) state.warnHintCooldown = Math.max(0, state.warnHintCooldown - dt);
       if (state.gateHintCooldown > 0) state.gateHintCooldown = Math.max(0, state.gateHintCooldown - dt);
+      if (state.stepCooldown > 0) state.stepCooldown = Math.max(0, state.stepCooldown - dt);
 
-      // 2. 领队移动与碰撞处理
+      // 2. 领队移动、开门与步伐音效节流
       const leader = state.girlsById[state.leader];
       const mv = getMoveVector();
       const baseSpeed = 166;
@@ -774,12 +1239,12 @@
         leader.x += mv.x * moveSpeed * dt;
         leader.y += mv.y * moveSpeed * dt;
 
-        // 检测是否撞上未解锁的玫瑰园大门并给予友好提示
         const rg = world.roseGarden;
         const gateY = rg.y + rg.h;
         if (!state.gateOpen && Math.abs(leader.x - rg.gateX) < rg.gateW / 2 + 16 && Math.abs(leader.y - gateY) < 36) {
           if (state.key.collected) {
             state.gateOpen = true;
+            playSound('gate');
             showBanner('★ 金钥匙咔哒一声打开了玫瑰园栅栏门！', state.leader);
           } else if (state.gateHintCooldown <= 0) {
             state.gateHintCooldown = 2.6;
@@ -792,7 +1257,17 @@
         leader.speed = actualDist / Math.max(dt, 0.001);
         leader.facing = Math.atan2(mv.y, mv.x);
 
-        // 记录面包屑路径点
+        // 按实际移动距离与最小间隔双节流播放步伐音效
+        if (actualDist > 0.2) {
+          state.stepDistAcc += actualDist;
+          const strideLen = state.speedTimer > 0 ? 46 : 42;
+          if (state.stepDistAcc >= strideLen && state.stepCooldown <= 0) {
+            state.stepDistAcc = 0;
+            state.stepCooldown = state.speedTimer > 0 ? 0.16 : 0.22;
+            playSound('step');
+          }
+        }
+
         const head = state.trail[0];
         if (!head || Math.hypot(leader.x - head.x, leader.y - head.y) >= 4) {
           state.trail.unshift({ x: leader.x, y: leader.y });
@@ -800,45 +1275,36 @@
         }
       } else {
         leader.speed = 0;
-        // 即使静止靠近栅栏门也能用钥匙开门
+        state.stepDistAcc = 0;
         const rg = world.roseGarden;
         if (!state.gateOpen && state.key.collected &&
             Math.hypot(leader.x - rg.gateX, leader.y - (rg.y + rg.h)) < 58) {
           state.gateOpen = true;
+          playSound('gate');
           showBanner('★ 金钥匙打开了玫瑰园栅栏门！', state.leader);
         }
       }
 
-      // 3. 两名伙伴沿领队路径平滑跟随，绕过花坛与树篱
+      // 3. 两名伙伴沿领队路径平滑绕障跟随
       const followerSpeedMax = moveSpeed * 1.32;
       if (leader.speed > 0) state.atStart = false;
-      [1, 2].forEach((slot) => {
+      for (let slot = 1; slot <= 2; slot++) {
         const comp = state.girlsById[state.order[slot]];
-        if (state.atStart) return;
+        if (state.atStart) continue;
         const target = sampleTrailAtDistance(slot * 44);
-        // 南北行进时错开头部，障碍附近沿原路径单列通过。
         const spread = 42 * Math.sin(target.facing) * (slot === 1 ? 1 : -1);
-        if (!isPointBlocked(world, state.gateOpen, target.x, target.y, comp.r + Math.abs(spread))) {
+        if (!isPointBlocked(world, state.gateOpen, target.x + spread, target.y, comp.r + 2) &&
+            isSegmentWalkable(world, state.gateOpen, target.x, target.y, target.x + spread, target.y, comp.r)) {
           target.x += spread;
         }
-        const dx = target.x - comp.x;
-        const dy = target.y - comp.y;
-        const d = Math.hypot(dx, dy);
-        if (d > 2.5) {
-          const step = Math.min(d, followerSpeedMax * dt);
-          comp.x += (dx / d) * step;
-          comp.y += (dy / d) * step;
-          resolveEntityCollisions(world, state.gateOpen, comp, comp.r);
-          comp.speed = step / Math.max(dt, 0.001);
-          comp.facing = Math.atan2(dy, dx);
-        } else {
-          comp.speed = 0;
-        }
-      });
+        const moved = steerAlongTrail(comp, target, followerSpeedMax * dt);
+        comp.speed = moved / Math.max(dt, 0.001);
+      }
 
-      // 4. 拾取金钥匙与可选宝石（重复接触不重复计数）
+      // 4. 拾取金钥匙与可选宝石
       if (!state.key.collected && Math.hypot(leader.x - state.key.x, leader.y - state.key.y) < leader.r + state.key.r + 6) {
         state.key.collected = true;
+        playSound('key');
         showBanner('★ 拿到金钥匙啦！去北边玫瑰园打开栅栏门救小兔子吧～', state.leader);
       }
 
@@ -846,54 +1312,91 @@
         if (!gem.collected && Math.hypot(leader.x - gem.x, leader.y - gem.y) < leader.r + 18) {
           gem.collected = true;
           state.gemsCount += 1;
+          playSound('gem');
           showBanner('✦ 捡到闪亮春日宝石（' + state.gemsCount + ' / ' + state.gems.length + '）！', state.leader);
         }
       }
 
-      // 5. 兔子状态更新（靠近跟队、排在队尾、进安全屋才计入获救、院内玩耍）
+      // 5. 兔子状态更新：
+      //    - 仅兔子自身进入安全屋才计入获救数
+      //    - 当领队停在安全屋门内时，跟随中的兔子自动沿无障轨迹并穿过拱门走入安全屋，不卡在门外
       let followSlot = 0;
       const leaderInSafe = isInSafeHouse(world, leader.x, leader.y);
+      const sh = world.safeHouse;
+      const doorCenterX = sh.x + sh.w / 2; // 900
+      const doorInY = sh.y + 44;           // 1869（安全屋拱门内侧）
+      const doorOutY = sh.y - 14;          // 1811（安全屋拱门外侧正中引导点）
 
       for (const b of state.bunnies) {
         if (b.pickupLock > 0) b.pickupLock = Math.max(0, b.pickupLock - dt);
 
         if (b.state === 'waiting' || b.state === 'roadside') {
           b.moving = false;
+          b.homePull = 0;
+          b.doorWaypoints = null;
           if (b.pickupLock <= 0 && Math.hypot(leader.x - b.x, leader.y - b.y) < 52) {
             b.state = 'following';
+            playSound('rabbit');
             showBanner('♥ ' + b.name + '跟上队伍啦！安全屋已亮起回家箭头～', state.leader);
           }
         }
 
         if (b.state === 'following') {
           followSlot += 1;
-          // 排在两名伙伴后面（132px / 172px），带两只时队尾更长更容易被追上
-          const target = sampleTrailAtDistance(90 + followSlot * 42);
-          const dx = target.x - b.x;
-          const dy = target.y - b.y;
-          const d = Math.hypot(dx, dy);
-          // 加速与隐身效果均覆盖跟随兔子
+          const baseDist = 90 + followSlot * 42;
           const bunnyMaxSpeed = (baseSpeed * (state.speedTimer > 0 ? 1.56 : 1.0)) * 1.28;
-          if (d > 2.5) {
-            const step = Math.min(d, bunnyMaxSpeed * dt);
-            b.x += (dx / d) * step;
-            b.y += (dy / d) * step;
-            resolveEntityCollisions(world, state.gateOpen, b, b.r);
-            b.moving = step > 18 * dt;
-            b.facing = Math.atan2(dy, dx);
+
+          if (leaderInSafe) {
+            // 领队已进安全屋（即使停在门内不动），持续收拢跟随间距引导兔子进门
+            b.homePull = Math.min(baseDist + 60, (b.homePull || 0) + bunnyMaxSpeed * dt);
           } else {
-            b.moving = false;
+            b.homePull = Math.max(0, (b.homePull || 0) - bunnyMaxSpeed * dt);
+            b.doorWaypoints = null;
           }
 
-          // 只有进安全屋的兔子才计入获救数，且绝不重复计数
-          if (leaderInSafe || isInSafeHouse(world, b.x, b.y)) {
+          const effDist = Math.max(0, baseDist - (b.homePull || 0));
+          let moved = 0;
+
+          if (leaderInSafe && effDist <= 2) {
+            // 已沿轨迹收拢至领队位置但兔子自身仍在门外（如领队紧贴门槛停住或跨点测试），引导穿拱门入屋
+            if (Math.abs(b.x - doorCenterX) <= 56 && b.y >= doorOutY - 12 &&
+                isSegmentWalkable(world, state.gateOpen, b.x, b.y, doorCenterX, doorInY, b.r)) {
+              b.doorWaypoints = null;
+              moved = steerAlongTrail(b, { x: doorCenterX, y: doorInY, idx: 0 }, bunnyMaxSpeed * dt);
+            } else if (isSegmentWalkable(world, state.gateOpen, b.x, b.y, doorCenterX, doorOutY, b.r)) {
+              b.doorWaypoints = null;
+              moved = steerAlongTrail(b, { x: doorCenterX, y: doorOutY, idx: 0 }, bunnyMaxSpeed * dt);
+            } else {
+              if (!b.doorWaypoints || b.doorWaypoints.length === 0) {
+                const wps = findWalkableWaypoints(world, state.gateOpen, b.x, b.y, doorCenterX, doorInY, b.r);
+                b.doorWaypoints = wps && wps.length > 1 ? wps.slice(1) : [{ x: doorCenterX, y: doorOutY }, { x: doorCenterX, y: doorInY }];
+              }
+              const wp = b.doorWaypoints[0];
+              moved = steerAlongTrail(b, { x: wp.x, y: wp.y, idx: 0 }, bunnyMaxSpeed * dt);
+              if (Math.hypot(b.x - wp.x, b.y - wp.y) < 10 && b.doorWaypoints.length > 1) {
+                b.doorWaypoints.shift();
+              }
+            }
+          } else {
+            b.doorWaypoints = null;
+            const target = sampleTrailAtDistance(effDist);
+            moved = steerAlongTrail(b, target, bunnyMaxSpeed * dt);
+          }
+          b.moving = moved > 18 * dt;
+
+          // 严格仅在兔子自身坐标进入安全屋时才计入获救数
+          if (isInSafeHouse(world, b.x, b.y)) {
             b.state = 'rescued';
+            b.homePull = 0;
+            b.doorWaypoints = null;
             if (!state.rescuedIds[b.id]) {
               state.rescuedIds[b.id] = true;
               state.rescuedCount = Object.keys(state.rescuedIds).length;
+              playSound('home');
               if (state.rescuedCount >= 2 && !state.won) {
                 state.won = true;
-                recordSpringRescueCompletion(state.gemsCount);
+                playSound('win');
+                recordSpringRescueCompletion(state.gemsCount, state.elapsed);
                 showBanner('★ 两只小兔子都平安回家啦！快看它们在院子里玩耍～', 'secretary');
                 showVictoryModal();
               } else {
@@ -902,9 +1405,7 @@
             }
           }
         } else if (b.state === 'rescued') {
-          // 在南边安全屋小院草垫上欢快绕圈跳跃玩耍
           b.playAngle += dt * 1.8;
-          const sh = world.safeHouse;
           const homeCx = sh.x + (b.id === 1 ? sh.w * 0.34 : sh.w * 0.66);
           const homeCy = sh.y + sh.h * 0.56;
           const tx = homeCx + Math.cos(b.playAngle) * 32;
@@ -917,8 +1418,18 @@
       }
 
       // 6. 毛球怪巡逻、感叹号发现、追赶与树篱遮挡脱战
-      const activeTargets = state.girls.concat(state.bunnies.filter((b) => b.state === 'following'));
-      const teamHidden = state.invisTimer > 0 || state.invulnTimer > 0 || leaderInSafe;
+      //    注意：领队进屋时，仍留在屋外的伙伴和跟队兔子依然可被发现和追逐！
+      const teamStealth = state.invisTimer > 0 || state.invulnTimer > 0;
+      const outsideTargets = [];
+      for (let i = 0; i < state.girls.length; i++) {
+        const g = state.girls[i];
+        if (!isInSafeHouse(world, g.x, g.y)) outsideTargets.push(g);
+      }
+      for (let i = 0; i < state.bunnies.length; i++) {
+        const b = state.bunnies[i];
+        if (b.state === 'following' && !isInSafeHouse(world, b.x, b.y)) outsideTargets.push(b);
+      }
+      const allInsideSafeHouse = outsideTargets.length === 0;
 
       for (const m of state.monsters) {
         if (m.lostTimer > 0) m.lostTimer = Math.max(0, m.lostTimer - dt);
@@ -928,19 +1439,17 @@
           continue;
         }
 
-        // 检查当前是否看得到任一非安全屋内的队员或跟队兔子
         let seenTarget = null;
         let seenDist = Infinity;
-        if (!teamHidden) {
-          for (const t of activeTargets) {
-            if (isInSafeHouse(world, t.x, t.y)) continue;
+        if (!teamStealth && !allInsideSafeHouse) {
+          for (let i = 0; i < outsideTargets.length; i++) {
+            const t = outsideTargets[i];
             const dx = t.x - m.x;
             const dy = t.y - m.y;
             const d = Math.hypot(dx, dy);
             const maxRange = m.state === 'chase' ? m.sightRange * 1.25 : m.sightRange;
             if (d > maxRange) continue;
 
-            // 巡逻时检查视野扇区（或极近身 78px 感知）；追逐时只要没被树篱挡住视线就能持续追踪
             if (m.state === 'patrol' && d > 78) {
               let diff = Math.atan2(dy, dx) - m.facing;
               while (diff > Math.PI) diff -= Math.PI * 2;
@@ -959,11 +1468,11 @@
 
         if (m.state === 'patrol') {
           if (seenTarget) {
-            // 发现队伍后先冒出感叹号，再追赶！
             m.state = 'alert';
             m.alertTimer = 0.42;
             m.facing = Math.atan2(seenTarget.y - m.y, seenTarget.x - m.x);
             m.speedNow = 0;
+            playSound('alert');
             continue;
           }
           const wp = m.waypoints[m.wpIdx];
@@ -984,7 +1493,7 @@
           }
         } else if (m.state === 'alert') {
           m.speedNow = 0;
-          if (teamHidden) {
+          if (teamStealth || allInsideSafeHouse) {
             m.state = 'patrol';
             m.lostTimer = 1.4;
             continue;
@@ -998,8 +1507,7 @@
           }
         } else if (m.state === 'chase') {
           m.chaseElapsed += dt;
-          if (teamHidden) {
-            // 进入安全屋或开启手账隐身立即甩开毛球怪
+          if (teamStealth || allInsideSafeHouse) {
             m.state = 'patrol';
             m.lostTimer = 1.6;
             m.loseSightTimer = 0;
@@ -1012,7 +1520,6 @@
             m.lastSeenX = seenTarget.x;
             m.lastSeenY = seenTarget.y;
           } else {
-            // 被树篱挡住视线后累计脱战计时（约 0.65 秒干脆甩开）
             m.loseSightTimer += dt;
             if (m.loseSightTimer >= 0.65) {
               m.state = 'patrol';
@@ -1026,7 +1533,6 @@
 
           const tx = seenTarget ? seenTarget.x : (m.lastSeenX || m.homeX);
           const ty = seenTarget ? seenTarget.y : (m.lastSeenY || m.homeY);
-          // 追逐也不进入玫瑰园门内或南边安全屋
           const safeBoundaryY = world.safeHouse.y - 26;
           const clampedTy = Math.min(safeBoundaryY, Math.max(world.roseGarden.y + world.roseGarden.h + 18, ty));
           const dx = tx - m.x;
@@ -1044,17 +1550,17 @@
         }
       }
 
-      // 7. 伙伴跟队自动保护（依高方向预警、依依逼近队尾自动加速、秘书即将被碰到时自动隐身，错峰触发！）
-      if (!teamHidden) {
-        // 依高跟队时提前语音/横幅提醒附近毛球怪方位
+      // 7. 伙伴跟队自动保护（只要仍有队员或跟队兔子在屋外，即持续提供预警与错峰加速/隐身保护）
+      if (!teamStealth && !allInsideSafeHouse) {
         if (state.leader !== 'yigao' && state.warnHintCooldown <= 0) {
+          const refEnt = !leaderInSafe ? leader : outsideTargets[0];
           for (const m of state.monsters) {
-            const d = Math.hypot(m.x - leader.x, m.y - leader.y);
+            const d = Math.hypot(m.x - refEnt.x, m.y - refEnt.y);
             if (d < 295) {
               const dirText =
-                Math.abs(m.x - leader.x) > Math.abs(m.y - leader.y)
-                  ? (m.x < leader.x ? '西边' : '东边')
-                  : (m.y < leader.y ? '北边' : '南边');
+                Math.abs(m.x - refEnt.x) > Math.abs(m.y - refEnt.y)
+                  ? (m.x < refEnt.x ? '西边' : '东边')
+                  : (m.y < refEnt.y ? '北边' : '南边');
               state.warnHintCooldown = 9.0;
               showBanner('! 依高提醒：小心，' + dirText + '有毛球怪在巡逻！', 'yigao');
               break;
@@ -1062,18 +1568,16 @@
           }
         }
 
-        // 计算追击或逼近怪物到全队（含跟队兔子）的最短距离
         let minThreatDist = Infinity;
         for (const m of state.monsters) {
           if (m.state !== 'chase' && m.state !== 'alert') continue;
-          for (const t of activeTargets) {
-            if (isInSafeHouse(world, t.x, t.y)) continue;
+          for (let i = 0; i < outsideTargets.length; i++) {
+            const t = outsideTargets[i];
             const d = Math.hypot(m.x - t.x, m.y - t.y);
             if (d < minThreatDist) minThreatDist = d;
           }
         }
 
-        // 秘书自动隐身：即将被碰到时（< 68px）触发；若依依刚触发加速，则错峰等待除非已贴身 (< 45px)
         if (
           state.leader !== 'secretary' &&
           state.cooldowns.secretary <= 0 &&
@@ -1082,7 +1586,6 @@
         ) {
           castSkill('secretary', true);
         } else if (
-          // 依依自动加速：怪物逼近队尾时（< 158px）提前触发，与隐身错开
           state.leader !== 'yiyi' &&
           state.cooldowns.yiyi <= 0 &&
           state.speedTimer <= 0 &&
@@ -1094,8 +1597,8 @@
         }
       }
 
-      // 8. 接触判定（无攻击无伤害：碰到姑娘全队连同跟队兔子退回中央喷泉安全点；仅碰到队尾兔子时该兔子躲路边）
-      if (state.invisTimer <= 0 && state.invulnTimer <= 0 && !leaderInSafe) {
+      // 8. 接触判定（领队进屋时，仍留在安全屋外侧的队员和跟队兔子依然会被毛球怪接触！）
+      if (!teamStealth && !allInsideSafeHouse) {
         let girlHit = false;
         for (const m of state.monsters) {
           if (m.pauseTimer > 0) continue;
@@ -1115,13 +1618,16 @@
           for (const m of state.monsters) {
             if (m.pauseTimer > 0) continue;
             for (const b of state.bunnies) {
-              if (b.state !== 'following') continue;
+              if (b.state !== 'following' || isInSafeHouse(world, b.x, b.y)) continue;
               if (Math.hypot(m.x - b.x, m.y - b.y) < m.r + b.r + 3) {
+                playSound('hit');
                 const spot = findNearestRoadsideSpot(b.x, b.y, m.x, m.y);
                 b.x = spot.x;
                 b.y = spot.y;
                 b.state = 'roadside';
                 b.pickupLock = 0.85;
+                b.homePull = 0;
+                b.doorWaypoints = null;
                 m.state = 'patrol';
                 m.pauseTimer = 1.0;
                 m.lostTimer = 1.2;
@@ -1133,7 +1639,7 @@
         }
       }
 
-      // 9. 平滑跟随镜头（玩家无需转镜头，视野始终覆盖全队、周边岔路与来袭毛球怪）
+      // 9. 平滑跟随镜头
       const targetCamX = leader.x;
       const targetCamY = leader.y - 26;
       const lerp = 1 - Math.exp(-dt * 6.5);
@@ -1144,18 +1650,19 @@
     }
 
     // ============================================================================
-    // 2.5D Y-Sorting 深度排序渲染
+    // 2.5D Y-Sorting 深度排序渲染（零每帧闭包分配）
     // ============================================================================
     function render() {
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
       const cssW = canvas.clientWidth || window.innerWidth;
       const cssH = canvas.clientHeight || window.innerHeight;
-      if (canvas.width !== Math.round(cssW * dpr) || canvas.height !== Math.round(cssH * dpr)) {
-        canvas.width = Math.round(cssW * dpr);
-        canvas.height = Math.round(cssH * dpr);
+      const targetW = Math.round(cssW * dpr);
+      const targetH = Math.round(cssH * dpr);
+      if (canvas.width !== targetW || canvas.height !== targetH) {
+        canvas.width = targetW;
+        canvas.height = targetH;
       }
 
-      // 自适应缩放：确保桌面与窄屏均能看到至少 ~800x660 世界范围（看清三角色、岔路双入口与巡逻怪）
       const minWorldW = cssW < 600 ? 505 : 900;
       const minWorldH = cssW < 600 ? 880 : 650;
       const zoom = Math.max(cssW / world.width, cssH / world.height, Math.min(cssW / minWorldW, cssH / minWorldH));
@@ -1169,70 +1676,109 @@
       ctx.scale(dpr * zoom, dpr * zoom);
       ctx.translate(-camX + viewW / 2, -camY + viewH / 2);
 
-      // 1. 绘制预烘焙花园地面
+      // 1. 绘制花园地面
       Art.drawGround(ctx, world);
 
-      // 2. 组装所有 2.5D 立体物件与角色按底部 y 坐标深度排序
-      const drawList = [];
-      const time = state.elapsed;
-      const hasFollowBunny = state.bunnies.some((b) => b.state === 'following');
-
-      for (const h of world.hedges) {
-        drawList.push({ y: h.y + h.h, fn: () => Art.drawHedgeBlock(ctx, h) });
+      // 2. 复用预分配描述项按底部 y 坐标排序并分派绘制（0 闭包创建）
+      drawList.length = 0;
+      for (let i = 0; i < staticDrawItems.length; i++) {
+        drawList.push(staticDrawItems[i]);
       }
-      drawList.push({ y: world.fountain.y + 18, fn: () => Art.drawFountain(ctx, world.fountain, time) });
-      drawList.push({ y: world.bench.y + 8, fn: () => Art.drawBench(ctx, world.bench) });
-      drawList.push({
-        y: world.roseGarden.y + world.roseGarden.h,
-        fn: () => Art.drawRoseFenceAndGate(ctx, world.roseGarden, state.gateOpen, state.key.collected, time)
-      });
-      for (const p of world.lanterns) {
-        drawList.push({ y: p.y + 4, fn: () => Art.drawLanternPillar(ctx, p, time) });
-      }
-      for (const t of world.trees) {
-        drawList.push({ y: t.y + 6, fn: () => Art.drawCherryTree(ctx, t, Object.values(state.girlsById)) });
-      }
-      for (const sp of world.signposts) {
-        drawList.push({ y: sp.y + 4, fn: () => Art.drawSignpost(ctx, sp.x, sp.y) });
-      }
-      drawList.push({
-        y: world.safeHouse.y + 24,
-        fn: () => Art.drawSafeHouseArch(ctx, world.safeHouse, hasFollowBunny, time)
-      });
-      drawList.push({
-        y: world.safeHouse.y + world.safeHouse.h + 10,
-        fn: () => Art.drawSafeHouseSouthRoof(ctx, world.safeHouse)
-      });
-
       if (!state.key.collected) {
-        drawList.push({ y: state.key.y, fn: () => Art.drawGoldenKey(ctx, state.key, time) });
+        keyDrawItem.y = state.key.y;
+        drawList.push(keyDrawItem);
       }
-      for (const gem of state.gems) {
-        if (!gem.collected) {
-          drawList.push({ y: gem.y, fn: () => Art.drawGem(ctx, gem, time) });
+      for (let i = 0; i < gemDrawItems.length; i++) {
+        const item = gemDrawItems[i];
+        if (!item.ref.collected) {
+          item.y = item.ref.y;
+          drawList.push(item);
         }
       }
-      for (const b of state.bunnies) {
-        drawList.push({ y: b.y, fn: () => Art.drawBunny(ctx, b, time, state.invisTimer > 0) });
+      for (let i = 0; i < bunnyDrawItems.length; i++) {
+        const item = bunnyDrawItems[i];
+        item.y = item.ref.y;
+        drawList.push(item);
       }
-      for (const m of state.monsters) {
-        drawList.push({ y: m.y, fn: () => Art.drawFuzzMonster(ctx, m, time, state.scanTimer > 0) });
+      for (let i = 0; i < monsterDrawItems.length; i++) {
+        const item = monsterDrawItems[i];
+        item.y = item.ref.y;
+        drawList.push(item);
       }
-      for (const g of state.girls) {
-        drawList.push({
-          y: g.y,
-          fn: () => Art.drawGirl(ctx, g, {
-            time,
-            isLeader: state.leader === g.id,
-            invisible: state.invisTimer > 0,
-            speedBoost: state.speedTimer > 0,
-            invuln: state.invulnTimer > 0
-          })
-        });
+      for (let i = 0; i < girlDrawItems.length; i++) {
+        const item = girlDrawItems[i];
+        item.y = item.ref.y;
+        drawList.push(item);
       }
 
-      drawList.sort((a, b) => a.y - b.y);
-      for (const item of drawList) item.fn();
+      drawList.sort(compareByY);
+
+      const time = state.elapsed;
+      let hasFollowBunny = false;
+      for (let i = 0; i < state.bunnies.length; i++) {
+        if (state.bunnies[i].state === 'following') {
+          hasFollowBunny = true;
+          break;
+        }
+      }
+      const isInvis = state.invisTimer > 0;
+      const isSpeed = state.speedTimer > 0;
+      const isInvuln = state.invulnTimer > 0;
+      const isScan = state.scanTimer > 0;
+
+      girlDrawOpts.time = time;
+      girlDrawOpts.invisible = isInvis;
+      girlDrawOpts.speedBoost = isSpeed;
+      girlDrawOpts.invuln = isInvuln;
+
+      for (let i = 0; i < drawList.length; i++) {
+        const item = drawList[i];
+        switch (item.kind) {
+          case DRAW_HEDGE:
+            Art.drawHedgeBlock(ctx, item.ref);
+            break;
+          case DRAW_FOUNTAIN:
+            Art.drawFountain(ctx, item.ref, time);
+            break;
+          case DRAW_BENCH:
+            Art.drawBench(ctx, item.ref);
+            break;
+          case DRAW_ROSE_GATE:
+            Art.drawRoseFenceAndGate(ctx, item.ref, state.gateOpen, state.key.collected, time);
+            break;
+          case DRAW_LANTERN:
+            Art.drawLanternPillar(ctx, item.ref, time);
+            break;
+          case DRAW_TREE:
+            Art.drawCherryTree(ctx, item.ref, state.girls);
+            break;
+          case DRAW_SIGNPOST:
+            Art.drawSignpost(ctx, item.ref.x, item.ref.y);
+            break;
+          case DRAW_SAFE_ARCH:
+            Art.drawSafeHouseArch(ctx, item.ref, hasFollowBunny, time);
+            break;
+          case DRAW_SAFE_ROOF:
+            Art.drawSafeHouseSouthRoof(ctx, item.ref);
+            break;
+          case DRAW_KEY:
+            Art.drawGoldenKey(ctx, item.ref, time);
+            break;
+          case DRAW_GEM:
+            Art.drawGem(ctx, item.ref, time);
+            break;
+          case DRAW_BUNNY:
+            Art.drawBunny(ctx, item.ref, time, isInvis);
+            break;
+          case DRAW_MONSTER:
+            Art.drawFuzzMonster(ctx, item.ref, time, isScan);
+            break;
+          case DRAW_GIRL:
+            girlDrawOpts.isLeader = state.leader === item.ref.id;
+            Art.drawGirl(ctx, item.ref, girlDrawOpts);
+            break;
+        }
+      }
 
       // 3. 飘落的春日樱花花瓣前景氛围
       ctx.fillStyle = 'rgba(255, 198, 214, 0.78)';
@@ -1248,8 +1794,10 @@
         ctx.restore();
       }
 
-      // 4. 战术辅助层（放大镜扫描脉冲、依高怪物方向预警、安全屋屏边回家引导）
-      Art.drawTacticalOverlays(ctx, state, world, { x: camX, y: camY }, viewW, viewH, time);
+      // 4. 战术辅助层
+      camViewObj.x = camX;
+      camViewObj.y = camY;
+      Art.drawTacticalOverlays(ctx, state, world, camViewObj, viewW, viewH, time);
 
       ctx.restore();
     }
@@ -1266,7 +1814,7 @@
     }
     requestAnimationFrame(frame);
 
-    // 暴露只读/实测辅助句柄，方便自动化浏览器验收校验内部精确状态
+    // 保留已有只读/实测辅助句柄
     window.__SPRING_RESCUE__ = {
       world,
       getState: () => state,

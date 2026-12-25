@@ -15,16 +15,15 @@
     ctx.closePath();
   }
 
-  // 预烘焙静态地面（草坪、石板花瓣路、安全屋小院地砖、喷泉广场纹理），保证 60fps 丝滑运行
-  // Sprite coordinates refer to the original 1254px transparent atlases.
   function loadArt(name) {
     const image = new Image();
-    image.src = 'assets/rescue/' + name + '.png';
+    image.src = 'assets/rescue/' + name + '.webp';
     return image;
   }
   const garden = loadArt('garden');
   const props = loadArt('props');
-  const heads = loadArt('heads');
+  const partySheet = loadArt('party');
+  const animals = loadArt('animals');
   const hedgeCache = new WeakMap();
 
   function shadow(ctx, x, y, w, h) {
@@ -481,66 +480,13 @@
     const faceLeft = Math.cos(b.facing || 0) < -0.25;
     if (faceLeft) ctx.scale(-1, 1);
 
-    // 绒球尾巴
-    ctx.fillStyle = '#fffaf2';
-    ctx.strokeStyle = '#8b7362';
-    ctx.lineWidth = 1.8;
-    ctx.beginPath();
-    ctx.arc(-10, -6, 5, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
-
-    // 圆润身体
-    ctx.fillStyle = '#fffdf8';
-    ctx.beginPath();
-    ctx.ellipse(0, -9, 12, 9.5, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
-
-    // 脑袋
-    ctx.beginPath();
-    ctx.arc(6, -17, 8.5, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
-
-    // 长兔耳
-    const earWiggle = Math.sin(time * 6 + b.id) * 0.12;
-    for (const [ex, rot] of [[3, -0.22 + earWiggle], [8, 0.08 - earWiggle]]) {
-      ctx.save();
-      ctx.translate(ex, -23);
-      ctx.rotate(rot);
-      ctx.fillStyle = '#fffdf8';
-      ctx.beginPath();
-      ctx.ellipse(0, -7, 3.3, 8.5, 0, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
-      ctx.fillStyle = '#f5a9bc';
-      ctx.beginPath();
-      ctx.ellipse(0, -7, 1.6, 5.5, 0, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.restore();
-    }
-
-    // 耳朵旁春日小花饰（1号粉樱花，2号小玫瑰）
-    ctx.fillStyle = b.id === 1 ? '#f69ab4' : '#eb5e7d';
-    ctx.beginPath();
-    ctx.arc(2, -23, 3.4, 0, Math.PI * 2);
-    ctx.fill();
-
-    // 眼睛与红脸蛋
-    ctx.fillStyle = '#4a3228';
-    ctx.beginPath();
-    ctx.arc(10, -18, 1.8, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = 'rgba(245, 148, 168, 0.65)';
-    ctx.beginPath();
-    ctx.arc(9, -15, 2.4, 0, Math.PI * 2);
-    ctx.fill();
+    if (hop > 3) ctx.drawImage(animals, 640, 20, 580, 560, -23, -36, 46, 41);
+    else ctx.drawImage(animals, 45, 0, 510, 615, -18, -40, 36, 44);
     ctx.restore();
 
     // 头顶状态小标（待救/路边躲藏提示）
     if (b.state === 'waiting' || b.state === 'roadside') {
-      const floatY = b.y - 38 + Math.sin(time * 5 + b.id) * 3;
+      const floatY = b.y - 55 + Math.sin(time * 5 + b.id) * 3;
       ctx.save();
       ctx.fillStyle = b.state === 'roadside' ? '#fff3d6' : '#fff9f2';
       ctx.strokeStyle = b.state === 'roadside' ? '#d99538' : '#e0899f';
@@ -554,7 +500,7 @@
       ctx.fillText(b.state === 'roadside' ? '躲路边' : '带我回家', b.x, floatY + 3);
       ctx.restore();
     } else if (b.state === 'rescued') {
-      const heartY = b.y - 36 - ((time * 18 + b.id * 9) % 14);
+      const heartY = b.y - 48 - ((time * 18 + b.id * 9) % 14);
       ctx.save();
       ctx.fillStyle = '#ef6e8b';
       ctx.font = '12px sans-serif';
@@ -611,72 +557,12 @@
     ctx.ellipse(0, 5, 22 - bounce * 0.3, 13 - bounce * 0.2, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    // 小短脚
-    const step = Math.sin(time * 11 + m.id) * 4;
-    ctx.fillStyle = '#4f386e';
-    ctx.beginPath();
-    ctx.ellipse(-8, 2 + step * 0.4, 5, 3.5, 0, 0, Math.PI * 2);
-    ctx.ellipse(8, 2 - step * 0.4, 5, 3.5, 0, 0, Math.PI * 2);
-    ctx.fill();
-
-    ctx.translate(0, -18 - bounce);
-
-    // 毛茸茸炸毛轮廓（14 簇毛尖）
-    ctx.fillStyle = '#7b5ba6';
-    ctx.strokeStyle = '#483168';
-    ctx.lineWidth = 2.2;
-    ctx.beginPath();
-    const spikes = 16;
-    for (let i = 0; i < spikes * 2; i++) {
-      const a = (i * Math.PI) / spikes;
-      const rad = i % 2 === 0 ? 24 : 19.5;
-      const px = Math.cos(a) * rad;
-      const py = Math.sin(a) * rad * 0.88;
-      if (i === 0) ctx.moveTo(px, py);
-      else ctx.lineTo(px, py);
-    }
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
-
-    // 肚子高光绒毛
-    ctx.fillStyle = '#9474bf';
-    ctx.beginPath();
-    ctx.ellipse(0, -3, 15, 11, 0, 0, Math.PI * 2);
-    ctx.fill();
-
-    // 小绒手
-    ctx.fillStyle = '#6f4f99';
-    ctx.beginPath();
-    ctx.ellipse(-21, 1, 5.5, 4, -0.4, 0, Math.PI * 2);
-    ctx.ellipse(21, 1, 5.5, 4, 0.4, 0, Math.PI * 2);
-    ctx.fill();
-
-    // 琥珀黄眼睛与微皱眉（呆萌不吓人，符合儿童治愈悬疑调性）
-    const lookX = Math.cos(m.facing) * 3.5;
-    const lookY = Math.sin(m.facing) * 2.2;
-    for (const sx of [-7, 7]) {
-      ctx.fillStyle = '#ffd859';
-      ctx.strokeStyle = '#3e2759';
-      ctx.lineWidth = 1.6;
-      ctx.beginPath();
-      ctx.arc(sx + lookX * 0.6, -1 + lookY * 0.6, 4.3, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
-      ctx.fillStyle = '#2d1a42';
-      ctx.beginPath();
-      ctx.arc(sx + lookX, -1 + lookY, 1.9, 0, Math.PI * 2);
-      ctx.fill();
-    }
-    // 眉毛
-    ctx.strokeStyle = '#3d2559';
-    ctx.lineWidth = 2.2;
-    ctx.beginPath();
-    ctx.moveTo(-12 + lookX * 0.5, -7);
-    ctx.lineTo(-4 + lookX * 0.5, -4.5);
-    ctx.moveTo(12 + lookX * 0.5, -7);
-    ctx.lineTo(4 + lookX * 0.5, -4.5);
-    ctx.stroke();
+    ctx.translate(0, -23 - bounce);
+    ctx.save();
+    if (Math.cos(m.facing) < 0) ctx.scale(-1, 1);
+    const running = m.state === 'alert' || m.state === 'chase';
+    ctx.drawImage(animals, running ? 640 : 30, 660, 590, 555, -32, -31, 64, 60);
+    ctx.restore();
 
     // 头顶发现感叹号 `!` 或丢失目标问号 `?`（严格对应文档：发现队伍后先冒出感叹号，再追赶）
     if (m.state === 'alert' || (m.state === 'chase' && m.chaseElapsed < 0.9)) {
@@ -715,35 +601,14 @@
   }
 
   // ============================================================================
-  // 三位 19 岁姑娘的 2.5D 春装角色绘制（严格对应 docs/settings/*/README.md 与 turnaround.png）
-  // - 依高略矮(0.95)、秘书居中(1.00)、依依略高(1.04)
-  // - 依高：橘棕外翘短发+左侧双黄发卡、珊瑚橘连帽夹克+左胸四瓣花徽章、条纹衣、蓝绿腰包、深蓝翻边短裤、橙白运动鞋
-  // - 秘书：灰紫齐肩内扣发+左侧金发卡+金圆框眼镜、浅紫开衫+白衬衫深紫领结、藏蓝百褶裙、棕色乐福鞋
-  // - 依依：黑色高马尾+黄发圈、浅绿宽松连帽卫衣、卷边阔腿牛仔裤、奶白运动鞋
-  // ============================================================================
+  // 图集每行一位角色，每两个相邻姿势依次对应正面、侧面和背面。
   const GIRL_STYLE = {
-    yigao: {
-      scale: 0.95,
-      hair: '#d96e3e', hairDark: '#9e4722',
-      top: '#ec7c4e', topDark: '#b9532b', inner: '#fff5e6',
-      bottom: '#3d486b', shoe: '#e46f40',
-      accent: '#2c828c' // 蓝绿色腰包
-    },
-    secretary: {
-      scale: 1.0,
-      hair: '#9f8fb5', hairDark: '#6e5e85',
-      top: '#c9aee0', topDark: '#9478b0', inner: '#fffdf9',
-      bottom: '#363b61', shoe: '#785038',
-      accent: '#6a4b8c' // 深紫领结与手账
-    },
-    yiyi: {
-      scale: 1.04,
-      hair: '#2a2e3a', hairDark: '#171a22',
-      top: '#b7c79c', topDark: '#829568', inner: '#dce6cb',
-      bottom: '#364a6e', shoe: '#f5eedf',
-      accent: '#f3c33c' // 黄发圈与向日葵
-    }
+    yigao: { scale: .95, row: 0 },
+    yiyi: { scale: 1.04, row: 1 },
+    secretary: { scale: 1, row: 2 }
   };
+  const frameCenters = [150, 399, 655, 890, 1140, 1383];
+  const frameTops = [2, 338, 673];
 
   function drawGirl(ctx, g, opts) {
     const st = GIRL_STYLE[g.id];
@@ -795,176 +660,17 @@
 
     if (flipX) ctx.scale(-1, 1);
 
-    // 1. 双腿与鞋袜摆动
-    const legL = stride * 5.5;
-    const legR = -stride * 5.5;
-    for (const [lx, ly] of [[-5.5, legL], [5.5, legR]]) {
-      if (g.id === 'yiyi') {
-        // 依依：宽松阔腿牛仔裤 + 浅色卷边 + 奶白运动鞋
-        ctx.fillStyle = st.bottom;
-        ctx.strokeStyle = '#23314b';
-        ctx.lineWidth = 1.6;
-        roundRectPath(ctx, lx - 4.5, -26 + ly * 0.4, 9, 23, 3);
-        ctx.fill();
-        ctx.stroke();
-        ctx.fillStyle = '#9fb2cc';
-        ctx.fillRect(lx - 4.5, -6 + ly * 0.4, 9, 3);
-      } else {
-        // 依高 & 秘书：肤色小腿 + 白短袜
-        ctx.fillStyle = '#fde0c8';
-        ctx.fillRect(lx - 2.6, -15 + ly * 0.4, 5.2, 8);
-        ctx.fillStyle = '#fffdf8';
-        ctx.fillRect(lx - 2.8, -8 + ly * 0.4, 5.6, 5);
-      }
-      // 鞋子
-      ctx.fillStyle = st.shoe;
-      ctx.strokeStyle = '#3d2c22';
-      ctx.lineWidth = 1.4;
-      roundRectPath(ctx, lx - 4, -4 + ly * 0.5, 8, 5.5, 2.5);
-      ctx.fill();
-      ctx.stroke();
-    }
-
-    // 2. 下装（依高翻边工装短裤 / 秘书藏蓝百褶裙）
-    if (g.id === 'yigao') {
-      ctx.fillStyle = st.bottom;
-      ctx.strokeStyle = '#252d47';
-      ctx.lineWidth = 1.6;
-      roundRectPath(ctx, -10.5, -24, 21, 11, 4);
-      ctx.fill();
-      ctx.stroke();
-      ctx.fillStyle = '#7e8db5';
-      ctx.fillRect(-10.5, -15.5, 21, 2.5);
-    } else if (g.id === 'secretary') {
-      ctx.fillStyle = st.bottom;
-      ctx.strokeStyle = '#232745';
-      ctx.lineWidth = 1.6;
-      ctx.beginPath();
-      ctx.moveTo(-9, -25);
-      ctx.lineTo(9, -25);
-      ctx.lineTo(13, -11);
-      ctx.lineTo(-13, -11);
-      ctx.closePath();
-      ctx.fill();
-      ctx.stroke();
-    }
-
-    // 衣袖随步幅摆动，手掌和袖口共用肩关节。
-    const jacket = ctx.createLinearGradient(-11, -40, 6, -21);
-    jacket.addColorStop(0, '#fff3dc');
-    jacket.addColorStop(.35, st.top);
-    jacket.addColorStop(1, st.topDark);
-    for (const side of [-1, 1]) {
-      ctx.save();
-      ctx.translate(side * 8, -36);
-      ctx.rotate(-side * (.32 + stride * .32));
-      ctx.fillStyle = '#ffd3af';
-      ctx.strokeStyle = '#925840';
-      ctx.lineWidth = 1;
-      ctx.beginPath();
-      ctx.arc(0, 15, 2.9, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
-      ctx.fillStyle = st.top;
-      ctx.strokeStyle = st.topDark;
-      roundRectPath(ctx, -4, -2, 8, 16, 4);
-      ctx.fill();
-      ctx.stroke();
-      ctx.fillStyle = st.topDark;
-      ctx.fillRect(-3, 10, 6, 1.5);
-      ctx.restore();
-    }
-    ctx.fillStyle = jacket;
-    ctx.strokeStyle = st.topDark;
-    ctx.lineWidth = 1.3;
-    ctx.beginPath();
-    ctx.moveTo(-7, -40);
-    ctx.quadraticCurveTo(-10, -38, -11, -23);
-    ctx.quadraticCurveTo(0, -19, 11, -23);
-    ctx.quadraticCurveTo(10, -38, 7, -40);
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
-    if (g.id === 'yiyi' && !isBack) {
-      ctx.strokeStyle = '#fff4cc';
-      ctx.beginPath();
-      ctx.moveTo(-5,-38); ctx.lineTo(-2,-31);
-      ctx.moveTo(5,-38); ctx.lineTo(2,-31);
-      ctx.stroke();
-      ctx.fillStyle = '#fbd95d';
-      ctx.beginPath(); ctx.arc(6, -30, 2.4, 0, Math.PI * 2); ctx.fill();
-    }
-    // 角色服装专属细节
-    if (g.id === 'yigao') {
-      if (!isBack) {
-        // 细条纹内搭 + 左胸四瓣花徽章
-        ctx.fillStyle = '#fff8ee';
-        ctx.fillRect(-4.5, -39, 9, 15);
-        ctx.fillStyle = '#ef9362';
-        for (let sy = -36; sy < -25; sy += 4) ctx.fillRect(-4.5, sy, 9, 1.6);
-        ctx.fillStyle = '#ffd54f';
-        ctx.beginPath();
-        ctx.arc(6.5, -34, 2.6, 0, Math.PI * 2);
-        ctx.fill();
-      } else {
-        // 背后连帽（参考图 A 橙色连帽夹克背影）
-        ctx.fillStyle = '#f28d61';
-        ctx.beginPath();
-        ctx.arc(0, -37, 8, 0, Math.PI);
-        ctx.fill();
-        ctx.stroke();
-      }
-      // 蓝绿色腰包（参考图 A 依高腰后的蓝绿小挎包！）
-      ctx.fillStyle = st.accent;
-      ctx.strokeStyle = '#1b4f56';
-      ctx.lineWidth = 1.4;
-      roundRectPath(ctx, isBack ? -2 : -8, -26, 11, 6.5, 3);
-      ctx.fill();
-      ctx.stroke();
-      ctx.fillStyle = '#ffd454';
-      ctx.fillRect(isBack ? 2 : -4, -24, 3.5, 1.6);
-    } else if (g.id === 'secretary') {
-      if (!isBack) {
-        ctx.fillStyle = '#fffdf8';
-        ctx.fillRect(-4, -39, 8, 14);
-        // 深紫领结
-        ctx.fillStyle = '#624387';
-        ctx.beginPath();
-        ctx.moveTo(0, -36);
-        ctx.lineTo(-4, -33);
-        ctx.lineTo(-1, -33);
-        ctx.lineTo(0, -35);
-        ctx.lineTo(1, -33);
-        ctx.lineTo(4, -33);
-        ctx.closePath();
-        ctx.fill();
-      }
-    } else if (g.id === 'yiyi') {
-      if (isBack) {
-        ctx.fillStyle = '#c8d6af';
-        ctx.beginPath();
-        ctx.arc(0, -37, 8, 0, Math.PI);
-        ctx.fill();
-        ctx.stroke();
-      }
-    }
-
-    // Feet and arms retain their individual gait. Anchor each view at the chin.
-    const row = g.id === 'yigao' ? 0 : g.id === 'yiyi' ? 1 : 2;
-    const col = isBack ? 2 : isSide ? 1 : 0;
-    const sx = [0, 412, 837, 0, 393, 839, 0, 409, 839][row * 3 + col];
-    const sw = [419, 420, 417, 389, 438, 415, 408, 421, 415][row * 3 + col];
-    const sy = [0, 390, 842][row];
-    const sh = [375, 450, 412][row];
-    const height = [37, 46, 40][row];
-    ctx.translate(0, -34);
-    ctx.rotate(stride * .045);
-    ctx.drawImage(heads, sx, sy, sw, sh, isSide ? -24 : -20, 2 - height, 40, height);
+    const pose = moving && stride > 0 ? 1 : 0;
+    const frame = (isBack ? 4 : isSide ? 2 : 0) + pose;
+    // 正面两帧的迈步脚相同，镜像交替步伐。
+    if (isFront && pose) ctx.scale(-1, 1);
+    ctx.drawImage(partySheet, frameCenters[frame] - 112, frameTops[st.row],
+      224, 330, -28, -79, 56, 82.5);
     ctx.restore();
 
     // 5. 领队头顶醒目黄色箭头 `▼`（严格对应文档与参考图 A：开局操控橙衣依高，头顶黄色箭头）
     if (isLeader) {
-      const arrowY = g.y - 85 * st.scale + Math.sin(time * 6) * 3.5;
+      const arrowY = g.y - 92 * st.scale + Math.sin(time * 6) * 3.5;
       ctx.save();
       ctx.translate(g.x, arrowY);
       ctx.fillStyle = '#ffe03b';

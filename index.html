@@ -5,144 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>四季别墅｜春季花园救援与隐藏之屋解谜</title>
 <link rel="stylesheet" href="src/styles/game.css">
-<style>
-  .hero {
-    background: linear-gradient(135deg, #fffdf9 0%, #fdf3e1 100%);
-    border: 1px solid var(--line); border-radius: 24px; padding: 26px 28px;
-    box-shadow: var(--shadow); position: relative; overflow: hidden; margin-bottom: 18px;
-    display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 24px; align-items: center;
-  }
-  .hero::before {
-    content: ""; position: absolute; inset: 0 0 auto 0; height: 4px;
-    background: linear-gradient(90deg, #e8a58a, #efd394, #a9c7a1, #b9a7d1);
-  }
-  .hero-tag {
-    display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 700;
-    background: var(--sage-l); color: #4e7745; padding: 4px 12px; border-radius: 99px; margin-bottom: 10px;
-  }
-  .hero h1 { margin: 0 0 10px; font-size: 26px; letter-spacing: .5px; }
-  .hero p { margin: 0 0 16px; font-size: 14px; line-height: 1.75; color: #5c4d3f; }
-  .hero-actions { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
-
-  .trio { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
-  .trio-card {
-    background: #fffdf9; border: 1px solid var(--line); border-radius: 16px; padding: 12px 10px;
-    text-align: center; box-shadow: 0 4px 14px rgba(94, 68, 38, .05);
-  }
-  .trio-card img {
-    width: 68px; height: 68px; border-radius: 50%; object-fit: cover;
-    background: #f7f0e4; border: 2px solid #ecd9c0; margin-bottom: 6px;
-  }
-  .trio-card b { display: block; font-size: 13px; margin-bottom: 3px; }
-  .trio-card span { display: block; font-size: 11px; color: var(--muted); line-height: 1.45; }
-
-  .featured-rescue {
-    background: linear-gradient(135deg, #f3faee 0%, #fffdf7 62%, #fdf2e6 100%);
-    border: 2px solid #b9d4ad; border-radius: 22px; padding: 20px 22px;
-    box-shadow: 0 12px 32px rgba(78, 114, 64, 0.12);
-    display: grid; grid-template-columns: 290px minmax(0, 1fr); gap: 20px; align-items: center;
-    margin-bottom: 20px;
-  }
-  .rescue-preview {
-    aspect-ratio: 16 / 10; border-radius: 16px; overflow: hidden; position: relative;
-    background: linear-gradient(transparent 30%, #153128bd), url("assets/rescue/garden.png") center top / cover;
-    border: 1.5px solid #aac79d; display: flex; flex-direction: column;
-    align-items: center; justify-content: center; padding: 12px; text-align: center;
-    text-decoration: none; color: #36522d;
-  }
-  .rescue-preview .big-ico { font-size: 42px; line-height: 1.1; margin-bottom: 6px; }
-  .rescue-preview b { font-size: 14px; color: #fffdf6; text-shadow: 0 1px 3px rgba(34, 58, 26, .45); }
-  .rescue-preview small {
-    margin-top: 4px; font-size: 11px; background: rgba(255, 253, 246, 0.9);
-    padding: 2px 10px; border-radius: 99px; color: #4b6e3f; font-weight: 700;
-  }
-  .rescue-info h2 { margin: 4px 0 8px; font-size: 20px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-  .rescue-info p { margin: 0 0 12px; font-size: 13.5px; color: #54493d; line-height: 1.7; }
-  .feature-chips { display: flex; gap: 7px; flex-wrap: wrap; margin-bottom: 14px; }
-  .f-chip {
-    font-size: 11.5px; font-weight: 600; padding: 3px 10px; border-radius: 99px;
-    background: #fff; border: 1px solid #d9cfb9; color: #615241;
-  }
-
-  .sec-head {
-    display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
-    margin: 22px 0 12px;
-  }
-  .sec-head h2 { margin: 0; font-size: 18px; display: flex; align-items: center; gap: 8px; }
-  .season-pills { display: flex; gap: 6px; flex-wrap: wrap; }
-  .season-pill {
-    padding: 5px 13px; border-radius: 99px; font-size: 12px; font-weight: 700;
-    border: 1px solid var(--line2); background: #fff; color: var(--muted);
-  }
-  .season-pill.on { background: var(--coral); color: #fff; border-color: #c7633b; }
-
-  .badge-bar {
-    background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 14px 18px;
-    box-shadow: 0 4px 16px rgba(94, 68, 38, .05); display: flex; align-items: center; justify-content: space-between;
-    gap: 14px; flex-wrap: wrap; margin-bottom: 18px;
-  }
-  .badge-list { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-  .badge-slot {
-    display: inline-flex; align-items: center; gap: 8px; padding: 6px 13px 6px 8px;
-    border-radius: 99px; border: 1.5px dashed #decbb0; background: #faf5ea; font-size: 12px; color: var(--muted);
-  }
-  .badge-slot.earned {
-    border-style: solid; border-color: #e2be78; background: var(--gold-l); color: #8c5915; font-weight: 700;
-  }
-  .badge-slot img { width: 26px; height: 26px; object-fit: contain; }
-  .badge-slot .lock-dot {
-    width: 24px; height: 24px; border-radius: 50%; background: #efe6d5; display: grid; place-items: center;
-    font-size: 12px; color: #b5a38a;
-  }
-
-  .levels-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
-  .lvl-card {
-    background: var(--card); border: 1.5px solid var(--line); border-radius: 20px; overflow: hidden;
-    box-shadow: var(--shadow); display: flex; flex-direction: column; transition: transform .18s, border-color .18s;
-  }
-  .lvl-card.playable:hover { transform: translateY(-3px); border-color: var(--coral); }
-  .lvl-cover { position: relative; aspect-ratio: 16 / 9; background: #eadcc7; overflow: hidden; }
-  .lvl-cover img { width: 100%; height: 100%; object-fit: cover; display: block; }
-  .lvl-code {
-    position: absolute; left: 10px; top: 10px; background: rgba(64, 53, 44, .78); color: #fffdf8;
-    font-size: 11px; font-weight: 700; padding: 3px 10px; border-radius: 99px;
-  }
-  .lvl-status {
-    position: absolute; right: 10px; top: 10px; font-size: 11px; font-weight: 700;
-    padding: 3px 10px; border-radius: 99px; background: rgba(255, 253, 248, .94); color: #a95b33;
-    border: 1px solid #e7cba6;
-  }
-  .lvl-status.done { background: var(--sage); color: #fff; border-color: #63845a; }
-  .lvl-body { padding: 15px 17px 17px; display: flex; flex-direction: column; flex: 1; }
-  .lvl-body h3 { margin: 0 0 6px; font-size: 16px; }
-  .lvl-body p { margin: 0 0 14px; font-size: 12.5px; color: var(--muted); line-height: 1.65; flex: 1; }
-  .lvl-meta {
-    display: flex; align-items: center; justify-content: space-between; gap: 8px;
-    padding-top: 11px; border-top: 1px dashed var(--line); font-size: 11.5px; color: var(--muted);
-  }
-
-  @media (max-width: 900px) {
-    .hero, .featured-rescue { grid-template-columns: 1fr; }
-    .levels-grid { grid-template-columns: 1fr; }
-  }
-  @media (max-width: 600px) {
-    .trio { grid-template-columns: 1fr; }
-    .hero { padding: 18px; }
-    .hero h1 { font-size: 21px; }
-  }
-  .hero { background:linear-gradient(90deg,#fffaf0 38%,#fffaf000 78%),url("docs/settings/seasons/01-spring.png") right top / 62% auto no-repeat,#fffaf0; min-height:310px; }
-  .hero h1 { font-size:36px; color:#27594a; letter-spacing:3px; }
-  .hero > div:first-child { max-width:390px; }
-  .trio { margin:0 0 18px; }
-  .trio-card { display:flex; align-items:center; gap:12px; justify-content:center; }
-  .trio-card img { width:52px; height:52px; margin:0; }
-  .hero-actions .btn-primary { background:#286450; color:white; border-color:#215741; }
-  .rescue-preview { justify-content:flex-end; }
-  @media(max-width:800px) {
-    .hero { padding-top:215px; background:linear-gradient(transparent 145px,#fffaf0 220px),url("docs/settings/seasons/01-spring.png") center top / 100% auto no-repeat, #fffaf0; }
-    .hero > div:first-child { max-width:none; }
-  }
-</style>
+<link rel="stylesheet" href="src/styles/home.css">
 </head>
 <body>
 <div class="wrap">
@@ -159,7 +22,7 @@
         <a class="btn" href="level2.html">停摆的晚宴钟</a>
       </div>
     </div>
-
+    <div class="hero-party" aria-hidden="true"><i></i><i></i><i></i></div>
   </section>
 
   <div class="badge-bar">
@@ -187,6 +50,7 @@
         从南边安全屋出发，在中央喷泉接上第一只小兔子，去西边长椅拿金钥匙打开北边玫瑰园栅栏门救出第二只小兔子。
         门外有紫色毛球怪巡逻——走东边树篱小径狭窄但安全，穿中央喷泉广场更快还能顺路捡宝石！
       </p>
+      <p id="rescueStats" hidden></p>
       <div class="feature-chips">
         <span class="f-chip">WASD / 方向键 / 触屏摇杆</span>
         <span class="f-chip">1 / 2 / 3 随时切换领队</span>
@@ -281,6 +145,12 @@
     const badges = (progress && progress.badges) || {};
     const rescueDone = Boolean(badges['spring-rescue']);
 
+    const stats = document.getElementById('rescueStats');
+    const record = badges['spring-rescue'];
+    stats.hidden = !record?.completions;
+    stats.textContent = record?.completions
+      ? '最快通关 ' + record.bestTimeSec + ' 秒　·　累计完成 ' + record.completions + ' 次'
+      : '';
     if (rescueDone) {
       const g = badges['spring-rescue'].gems || 0;
       document.getElementById('rescueBadgeTag').textContent = '已通关 ✓（最佳宝石 ' + g + '/5）';
@@ -344,7 +214,7 @@
     };
   });
 
-  renderHub();
+  window.addEventListener('pageshow', renderHub);
 })();
 </script>
 </body>
