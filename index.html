@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>四季别墅 · 隐藏之屋｜密室逃脱闯关游戏</title>
+<title>四季别墅｜春季花园救援与隐藏之屋解谜</title>
 <link rel="stylesheet" href="src/styles/game.css">
 <style>
   .hero {
-    background: linear-gradient(135deg, #fffdf9 0%, #fdf4e4 100%);
+    background: linear-gradient(135deg, #fffdf9 0%, #fdf3e1 100%);
     border: 1px solid var(--line); border-radius: 24px; padding: 26px 28px;
     box-shadow: var(--shadow); position: relative; overflow: hidden; margin-bottom: 18px;
     display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 24px; align-items: center;
@@ -18,15 +18,13 @@
   }
   .hero-tag {
     display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 700;
-    background: var(--coral-l); color: #b95d35; padding: 4px 12px; border-radius: 99px; margin-bottom: 10px;
+    background: var(--sage-l); color: #4e7745; padding: 4px 12px; border-radius: 99px; margin-bottom: 10px;
   }
   .hero h1 { margin: 0 0 10px; font-size: 26px; letter-spacing: .5px; }
   .hero p { margin: 0 0 16px; font-size: 14px; line-height: 1.75; color: #5c4d3f; }
   .hero-actions { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
 
-  .trio {
-    display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px;
-  }
+  .trio { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
   .trio-card {
     background: #fffdf9; border: 1px solid var(--line); border-radius: 16px; padding: 12px 10px;
     text-align: center; box-shadow: 0 4px 14px rgba(94, 68, 38, .05);
@@ -37,6 +35,34 @@
   }
   .trio-card b { display: block; font-size: 13px; margin-bottom: 3px; }
   .trio-card span { display: block; font-size: 11px; color: var(--muted); line-height: 1.45; }
+
+  .featured-rescue {
+    background: linear-gradient(135deg, #f3faee 0%, #fffdf7 62%, #fdf2e6 100%);
+    border: 2px solid #b9d4ad; border-radius: 22px; padding: 20px 22px;
+    box-shadow: 0 12px 32px rgba(78, 114, 64, 0.12);
+    display: grid; grid-template-columns: 290px minmax(0, 1fr); gap: 20px; align-items: center;
+    margin-bottom: 20px;
+  }
+  .rescue-preview {
+    aspect-ratio: 16 / 10; border-radius: 16px; overflow: hidden; position: relative;
+    background: linear-gradient(160deg, #84be65 0%, #6ea654 100%);
+    border: 1.5px solid #aac79d; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; padding: 12px; text-align: center;
+    text-decoration: none; color: #36522d;
+  }
+  .rescue-preview .big-ico { font-size: 42px; line-height: 1.1; margin-bottom: 6px; }
+  .rescue-preview b { font-size: 14px; color: #fffdf6; text-shadow: 0 1px 3px rgba(34, 58, 26, .45); }
+  .rescue-preview small {
+    margin-top: 4px; font-size: 11px; background: rgba(255, 253, 246, 0.9);
+    padding: 2px 10px; border-radius: 99px; color: #4b6e3f; font-weight: 700;
+  }
+  .rescue-info h2 { margin: 4px 0 8px; font-size: 20px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .rescue-info p { margin: 0 0 12px; font-size: 13.5px; color: #54493d; line-height: 1.7; }
+  .feature-chips { display: flex; gap: 7px; flex-wrap: wrap; margin-bottom: 14px; }
+  .f-chip {
+    font-size: 11.5px; font-weight: 600; padding: 3px 10px; border-radius: 99px;
+    background: #fff; border: 1px solid #d9cfb9; color: #615241;
+  }
 
   .sec-head {
     display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
@@ -53,9 +79,9 @@
   .badge-bar {
     background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 14px 18px;
     box-shadow: 0 4px 16px rgba(94, 68, 38, .05); display: flex; align-items: center; justify-content: space-between;
-    gap: 14px; flex-wrap: wrap; margin-bottom: 16px;
+    gap: 14px; flex-wrap: wrap; margin-bottom: 18px;
   }
-  .badge-list { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .badge-list { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
   .badge-slot {
     display: inline-flex; align-items: center; gap: 8px; padding: 6px 13px 6px 8px;
     border-radius: 99px; border: 1.5px dashed #decbb0; background: #faf5ea; font-size: 12px; color: var(--muted);
@@ -63,23 +89,19 @@
   .badge-slot.earned {
     border-style: solid; border-color: #e2be78; background: var(--gold-l); color: #8c5915; font-weight: 700;
   }
-  .badge-slot img { width: 28px; height: 28px; object-fit: contain; }
+  .badge-slot img { width: 26px; height: 26px; object-fit: contain; }
   .badge-slot .lock-dot {
     width: 24px; height: 24px; border-radius: 50%; background: #efe6d5; display: grid; place-items: center;
     font-size: 12px; color: #b5a38a;
   }
 
-  .levels-grid {
-    display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px;
-  }
+  .levels-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
   .lvl-card {
     background: var(--card); border: 1.5px solid var(--line); border-radius: 20px; overflow: hidden;
     box-shadow: var(--shadow); display: flex; flex-direction: column; transition: transform .18s, border-color .18s;
   }
   .lvl-card.playable:hover { transform: translateY(-3px); border-color: var(--coral); }
-  .lvl-cover {
-    position: relative; aspect-ratio: 16 / 9; background: #eadcc7; overflow: hidden;
-  }
+  .lvl-cover { position: relative; aspect-ratio: 16 / 9; background: #eadcc7; overflow: hidden; }
   .lvl-cover img { width: 100%; height: 100%; object-fit: cover; display: block; }
   .lvl-code {
     position: absolute; left: 10px; top: 10px; background: rgba(64, 53, 44, .78); color: #fffdf8;
@@ -98,20 +120,13 @@
     display: flex; align-items: center; justify-content: space-between; gap: 8px;
     padding-top: 11px; border-top: 1px dashed var(--line); font-size: 11.5px; color: var(--muted);
   }
-  .lvl-card.locked { opacity: .76; background: #fbf7ef; box-shadow: none; }
-  .lvl-placeholder {
-    width: 100%; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center;
-    gap: 6px; color: #9f8e77; background: repeating-linear-gradient(135deg, #f5ecdc 0 12px, #efe4d0 12px 24px);
-    font-size: 13px; font-weight: 700;
-  }
-  .lvl-placeholder span { font-size: 26px; }
 
-  @media (max-width: 960px) {
-    .hero { grid-template-columns: 1fr; }
-    .levels-grid { grid-template-columns: repeat(2, 1fr); }
+  @media (max-width: 900px) {
+    .hero, .featured-rescue { grid-template-columns: 1fr; }
+    .levels-grid { grid-template-columns: 1fr; }
   }
   @media (max-width: 600px) {
-    .trio, .levels-grid { grid-template-columns: 1fr; }
+    .trio { grid-template-columns: 1fr; }
     .hero { padding: 18px; }
     .hero h1 { font-size: 21px; }
   }
@@ -121,15 +136,15 @@
 <div class="wrap">
   <section class="hero">
     <div>
-      <div class="hero-tag">🌸 春季别墅 · 隐藏之屋试玩版</div>
+      <div class="hero-tag">✦ 四季冒险主线 + 隐藏之屋独立解谜</div>
       <h1>四季别墅闯关游戏</h1>
       <p>
-        整理别墅的午后，三位 19 岁的同龄好友偶然在卧室衣柜后发现了一间不在图纸上的<b>隐藏之屋</b>。
-        踏入房间的瞬间，身后的暗门「咔哒」合拢——没有怪物、没有倒计时，切换三位伙伴的专属本领，把线索一环环连起来，推开通往更深处的石阶之门吧！
+        三位 19 岁的同龄好友在春日别墅开启全新探索！你既可以进入<b>四季冒险主线《春季花园 · 兔子回家》</b>，在斜俯视花园里操控领队、靠伙伴自动保护护送小兔子回家；也可以随时游玩<b>《隐藏之屋》独立解谜小游戏</b>。全程无攻击、无伤害、无失败惩罚。
       </p>
       <div class="hero-actions">
-        <a class="btn btn-primary" id="continueBtn" href="level1.html">▶ 开始探索第一关</a>
-        <a class="btn" href="level2.html">进入第二关 · 晚宴钟</a>
+        <a class="btn btn-primary" href="spring-rescue.html">▶ 进入主线：春季花园 · 兔子回家</a>
+        <a class="btn" href="level1.html">独立解谜：关上的暗室</a>
+        <a class="btn" href="level2.html">独立解谜：停摆的晚宴钟</a>
       </div>
     </div>
 
@@ -137,17 +152,17 @@
       <div class="trio-card">
         <img src="assets/common/avatars/yigao_face.png" alt="希林娜依高">
         <b>希林娜依高</b>
-        <span>黄铜放大镜找暗纹<br>钻低处窄缝</span>
-      </div>
-      <div class="trio-card">
-        <img src="assets/common/avatars/secretary_face.png" alt="秘书">
-        <b>秘书</b>
-        <span>四季手账拼合线索<br>随时提供三级提示</span>
+        <span>放大镜侦察位置<br>跟队提前预警怪物</span>
       </div>
       <div class="trio-card">
         <img src="assets/common/avatars/yiyi_face.png" alt="希林娜依依">
         <b>希林娜依依</b>
-        <span>收起向日葵够高处<br>取挂饰与拉开关</span>
+        <span>向日葵全队加速 3 秒<br>遇逼近自动加速护队尾</span>
+      </div>
+      <div class="trio-card">
+        <img src="assets/common/avatars/secretary_face.png" alt="秘书">
+        <b>秘书</b>
+        <span>翻手账全队隐身 3 秒<br>遇险自动隐身甩开追击</span>
       </div>
     </div>
   </section>
@@ -157,14 +172,64 @@
     <button class="btn btn-sm" type="button" id="clearSaveBtn">↺ 清空本地存档</button>
   </div>
 
+  <!-- 四季冒险主线首关：春季花园 · 兔子回家 -->
   <div class="sec-head">
-    <h2>🏡 春季别墅 · 6 间隐藏暗室</h2>
+    <h2>✦ 四季冒险主线 · 首关试玩</h2>
     <div class="season-pills">
-      <span class="season-pill on">春之别墅（开放 2 / 6）</span>
-      <span class="season-pill">夏之别墅（规划中）</span>
-      <span class="season-pill">秋之别墅（规划中）</span>
-      <span class="season-pill">冬之别墅（终章规划中）</span>
+      <span class="season-pill on">春季花园（可试玩）</span>
+      <span class="season-pill">夏 / 秋 / 冬（待试玩反馈后开放）</span>
     </div>
+  </div>
+
+  <section class="featured-rescue">
+    <a class="rescue-preview" href="spring-rescue.html">
+      <div class="big-ico" aria-hidden="true">
+        <svg viewBox="0 0 120 48" width="112" height="45">
+          <g stroke="#3c5431" stroke-width="2" stroke-linejoin="round">
+            <path d="M10 26 L26 12 L42 26 V42 H10 Z" fill="#fbf2e1"/>
+            <path d="M7 27 L26 10 L45 27" fill="none" stroke="#d96e4c" stroke-width="4" stroke-linecap="round"/>
+            <rect x="22" y="29" width="8" height="13" rx="3" fill="#9c6a44"/>
+          </g>
+          <g transform="translate(62,28)" stroke="#6d5647" stroke-width="1.8">
+            <ellipse cx="0" cy="4" rx="11" ry="8.5" fill="#fffdf9"/>
+            <circle cx="6" cy="-4" r="7" fill="#fffdf9"/>
+            <ellipse cx="4" cy="-14" rx="2.6" ry="6.5" fill="#fffdf9"/>
+            <ellipse cx="8" cy="-14" rx="2.6" ry="6.5" fill="#fffdf9"/>
+            <circle cx="8.5" cy="-5" r="1.3" fill="#3d2920" stroke="none"/>
+          </g>
+          <g transform="translate(98,24) rotate(-25)" fill="#ffd64b" stroke="#8a570c" stroke-width="1.8">
+            <circle cx="0" cy="-8" r="6"/>
+            <rect x="-2.2" y="-2" width="4.4" height="16" rx="1.5"/>
+            <rect x="2" y="7" width="5" height="3" rx="1"/>
+            <rect x="2" y="11.5" width="6" height="3" rx="1"/>
+          </g>
+        </svg>
+      </div>
+      <b>斜俯视跟随镜头 · 护送双兔回家</b>
+      <small id="rescueBadgeTag">主线首关 · 点击试玩</small>
+    </a>
+    <div class="rescue-info">
+      <h2>春季花园 · 兔子回家</h2>
+      <p>
+        从南边安全屋出发，在中央喷泉接上第一只小兔子，去西边长椅拿金钥匙打开北边玫瑰园栅栏门救出第二只小兔子。
+        门外有紫色毛球怪巡逻——走东边树篱小径狭窄但安全，穿中央喷泉广场更快还能顺路捡宝石！
+      </p>
+      <div class="feature-chips">
+        <span class="f-chip">WASD / 方向键 / 触屏摇杆</span>
+        <span class="f-chip">1 / 2 / 3 随时切换领队</span>
+        <span class="f-chip">两名伙伴自动错峰加速与隐身保护</span>
+        <span class="f-chip">绕树篱挡视线甩开毛球怪</span>
+      </div>
+      <div>
+        <a class="btn btn-primary" href="spring-rescue.html" id="rescuePlayBtn">▶ 立即试玩《春季花园 · 兔子回家》</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- 保留的两关独立密室解谜小游戏 -->
+  <div class="sec-head">
+    <h2>❖ 隐藏之屋 · 独立解谜小游戏</h2>
+    <span style="font-size:12px;color:var(--muted)">点击场景找线索 · 零惩罚推理闯关</span>
   </div>
 
   <div class="levels-grid" id="levelsGrid"></div>
@@ -175,10 +240,10 @@
 <script src="src/scripts/engine.js"></script>
 <script>
 (function () {
-  const LEVELS = [
+  const PUZZLE_LEVELS = [
     {
       id: 's1-01',
-      code: 'S1-01 · 卧室暗室',
+      code: '独立解谜 01 · 卧室暗室',
       title: '关上的暗室',
       desc: '卧室衣柜后的第一间隐藏屋。用放大镜找窗台刻痕、请依依取下高处木盒、在手账里拼合照片，解开四色密码转盘。',
       stepsTotal: 5,
@@ -187,11 +252,11 @@
       href: 'level1.html',
       badgeName: '暗室徽章',
       badgeIcon: 'assets/levels/s1-01/badge.png',
-      tag: '5 步 · 教学关'
+      tag: '5 步 · 线索链教学关'
     },
     {
       id: 's1-02',
-      code: 'S1-02 · 餐厅暗室',
+      code: '独立解谜 02 · 餐厅暗室',
       title: '停摆的晚宴钟',
       desc: '石阶尽头的地下餐厅，四座挂钟全部停摆。拨开彩窗藤蔓、识破抽屉里的错误字条、备齐四季晚宴唤醒钟摆。',
       stepsTotal: 7,
@@ -200,12 +265,8 @@
       href: 'level2.html',
       badgeName: '餐厅徽章',
       badgeIcon: 'assets/levels/s1-02/badge.png',
-      tag: '7 步 · 进阶关'
-    },
-    { id: 's1-03', code: 'S1-03 · 浴室暗室', title: '暖雾与铜管（待开放）', desc: '接通温水铜管、拂去镜面水雾，找出藏在三条彩色毛巾后的暗门线索。', icon: '🛁', tag: '设计中' },
-    { id: 's1-04', code: 'S1-04 · 书房暗室', title: '散落的春日手记（待开放）', desc: '按书脊高低归位旧书架，拼齐被春风吹散的图纸残页。', icon: '📚', tag: '设计中' },
-    { id: 's1-05', code: 'S1-05 · 花园暗室', title: '石径与花苗机关（待开放）', desc: '循着樱花与泉水的颜色序列浇灌花苗，开启通往厨房地窖的石门。', icon: '🌷', tag: '设计中' },
-    { id: 's1-06', code: 'S1-06 · 厨房暗室', title: '草莓派的香气（待开放）', desc: '集齐春季徽章，配对烘焙原料，揭开通往夏季别墅的走廊。', icon: '🍓', tag: '设计中' }
+      tag: '7 步 · 线索链进阶关'
+    }
   ];
 
   function readSavedLevel(id) {
@@ -227,10 +288,26 @@
   function renderHub() {
     const progress = window.NNGame.getProgress();
     const badges = (progress && progress.badges) || {};
+    const rescueDone = Boolean(badges['spring-rescue']);
+
+    if (rescueDone) {
+      const g = badges['spring-rescue'].gems || 0;
+      document.getElementById('rescueBadgeTag').textContent = '已通关 ✓（最佳宝石 ' + g + '/5）';
+      document.getElementById('rescuePlayBtn').textContent = '▶ 再玩一趟《春季花园 · 兔子回家》';
+    } else {
+      document.getElementById('rescueBadgeTag').textContent = '主线首关 · 点击试玩';
+      document.getElementById('rescuePlayBtn').textContent = '▶ 立即试玩《春季花园 · 兔子回家》';
+    }
+
+    const rabbitSvg = '<svg viewBox="0 0 28 28" width="22" height="22" aria-hidden="true"><g stroke="#7a5b47" stroke-width="1.6" fill="#fffdf8"><ellipse cx="13" cy="18" rx="8" ry="6"/><circle cx="17" cy="12" r="5.2"/><ellipse cx="15" cy="5.5" rx="2" ry="4.8"/><ellipse cx="18.8" cy="5.8" rx="2" ry="4.6"/></g><circle cx="19" cy="11.5" r="1.2" fill="#402c22"/></svg>';
+    const rescueChip = rescueDone
+      ? '<span class="badge-slot earned">' + rabbitSvg + '兔子回家徽章 ✓</span>'
+      : '<span class="badge-slot"><span class="lock-dot">★</span>兔子回家徽章（待救援）</span>';
 
     document.getElementById('badgeList').innerHTML =
-      '<b style="font-size:13px">春季徽章收集：</b>' +
-      LEVELS.slice(0, 2).map((l) => {
+      '<b style="font-size:13px">徽章收集：</b>' +
+      rescueChip +
+      PUZZLE_LEVELS.map((l) => {
         const saved = readSavedLevel(l.id);
         const earned = Boolean(badges[l.id] || (saved && saved.flags && saved.flags.door));
         return earned
@@ -238,29 +315,7 @@
           : '<span class="badge-slot"><span class="lock-dot">?</span>' + l.badgeName + '（未获得）</span>';
       }).join('');
 
-    const s1 = readSavedLevel('s1-01');
-    const s2 = readSavedLevel('s1-02');
-    const l1Won = Boolean(badges['s1-01'] || (s1 && s1.flags && s1.flags.door));
-    const l2Won = Boolean(badges['s1-02'] || (s2 && s2.flags && s2.flags.door));
-    const cBtn = document.getElementById('continueBtn');
-    if (l1Won && !l2Won) {
-      cBtn.href = 'level2.html';
-      cBtn.textContent = '▶ 继续探索第二关';
-    } else {
-      cBtn.href = 'level1.html';
-      cBtn.textContent = s1 ? '▶ 继续探索第一关' : '▶ 开始探索第一关';
-    }
-
-    document.getElementById('levelsGrid').innerHTML = LEVELS.map((l) => {
-      if (!l.href) {
-        return (
-          '<article class="lvl-card locked">' +
-          '<div class="lvl-cover"><span class="lvl-code">' + l.code + '</span>' +
-          '<div class="lvl-placeholder"><span>' + l.icon + '</span>即将开放</div></div>' +
-          '<div class="lvl-body"><h3>' + l.title + '</h3><p>' + l.desc + '</p>' +
-          '<div class="lvl-meta"><span>' + l.tag + '</span><span>敬请期待</span></div></div></article>'
-        );
-      }
+    document.getElementById('levelsGrid').innerHTML = PUZZLE_LEVELS.map((l) => {
       const saved = readSavedLevel(l.id);
       const done = countDone(l, saved);
       const won = Boolean(badges[l.id] || (saved && saved.flags && saved.flags.door));
@@ -274,7 +329,7 @@
         '<span class="lvl-status' + (won ? ' done' : '') + '">' + statusText + '</span></a>' +
         '<div class="lvl-body"><h3>' + l.title + '</h3><p>' + l.desc + '</p>' +
         '<div class="lvl-meta"><span>' + l.tag + '</span>' +
-        '<a class="btn btn-sm btn-primary" href="' + l.href + '">' + btnText + '</a></div></div></article>'
+        '<a class="btn btn-sm" href="' + l.href + '">' + btnText + '</a></div></div></article>'
       );
     }).join('');
   }
@@ -283,7 +338,7 @@
     const m = document.getElementById('modal');
     document.getElementById('modalBox').innerHTML =
       '<h3>清空本地存档？</h3>' +
-      '<p class="note">这会清除浏览器中保存的关卡进度与已获得的房间徽章，随时可以重新游玩收集。</p>' +
+      '<p class="note">这会清除浏览器中保存的花园救援记录、解谜进度与已获得的徽章，随时可以重新游玩收集。</p>' +
       '<div class="row" style="justify-content:flex-end">' +
       '<button class="btn" type="button" id="cancelClr">先保留</button>' +
       '<button class="btn btn-primary" type="button" id="okClr">确认清空</button></div>';

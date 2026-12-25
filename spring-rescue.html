@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>春季花园 · 兔子回家｜四季别墅冒险主线</title>
+<link rel="stylesheet" href="src/styles/rescue.css">
+</head>
+<body>
+<div id="app">
+  <canvas id="gameCanvas"></canvas>
+
+  <!-- 顶部状态栏 -->
+  <header class="top-hud">
+    <div class="hud-group">
+      <a class="brand-pill" href="index.html" title="返回四季别墅首页">
+        <span class="brand-seal">春</span>
+        <span class="brand-title">春季花园 · 兔子回家</span>
+        <span class="brand-sub">｜送两只小兔回南边安全屋</span>
+      </a>
+    </div>
+
+    <div class="hud-group">
+      <div class="stat-pill" id="rabbitPill" title="只有送进南边安全屋的兔子才计入获救数">
+        <svg width="18" height="18" viewBox="0 0 28 28" aria-hidden="true"><g stroke="#7a5b47" stroke-width="1.8" fill="#fffdf8"><ellipse cx="12.5" cy="18.5" rx="8" ry="6"/><circle cx="17" cy="12.5" r="5.2"/><ellipse cx="15" cy="5.5" rx="2" ry="5"/><ellipse cx="19" cy="5.8" rx="2" ry="4.8"/></g><circle cx="19" cy="12" r="1.3" fill="#402c22"/></svg>
+        <span id="statRabbit">0 / 2</span>
+        <small id="statRabbitNote">已回家</small>
+      </div>
+      <div class="stat-pill" id="keyPill" title="西边长椅旁的金钥匙可打开北边玫瑰园栅栏门">
+        <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><g fill="#ffd447" stroke="#8c580a" stroke-width="1.8"><circle cx="8" cy="8" r="5"/><rect x="12" y="6.4" width="10" height="3.2" rx="1.2"/><rect x="16" y="9.5" width="2.6" height="4" rx="0.8"/><rect x="19.5" y="9.5" width="2.6" height="5" rx="0.8"/></g></svg>
+        <span id="statKey">未拿到</span>
+      </div>
+      <div class="stat-pill" id="gemPill" title="宝石为可选收集，不影响通关">
+        <svg width="15" height="15" viewBox="0 0 24 24" aria-hidden="true"><polygon points="12,2 21,10 12,22 3,10" fill="#5fd3f3" stroke="#1f6482" stroke-width="1.8"/></svg>
+        <span id="statGem">0 / 5</span>
+        <small>可选</small>
+      </div>
+      <button class="hud-btn" type="button" id="replayTopBtn" title="重新开始本局">↺ 重玩</button>
+      <a class="hud-btn" href="index.html">⌂ 首页</a>
+    </div>
+  </header>
+
+  <!-- 伙伴保护 / 线索动态横幅 -->
+  <div class="toast-wrap">
+    <div class="banner-toast" id="bannerToast">
+      <img id="bannerAvatar" src="assets/common/avatars/yigao_face.png" alt="">
+      <span id="bannerText"></span>
+    </div>
+  </div>
+
+  <!-- 底部操控栏：左摇杆 · 中领队切换(1/2/3) · 右主动技能(Space) -->
+  <footer class="bottom-hud">
+    <div class="joy-zone" id="joyZone" aria-label="移动虚拟摇杆">
+      <div class="joy-base"></div>
+      <div class="joy-arrows"><i class="u">▲</i><i class="d">▼</i><i class="l">◀</i><i class="r">▶</i></div>
+      <div class="joy-knob" id="joyKnob"></div>
+    </div>
+
+    <div class="party-bar" role="group" aria-label="切换领队">
+      <button class="leader-btn active" type="button" data-role="yigao" title="按 1 切换希林娜依高（跟队预警怪物方向）">
+        <span class="ava-wrap">
+          <img src="assets/common/avatars/yigao_face.png" alt="希林娜依高">
+          <span class="cd-badge"></span>
+          <span class="key-num">1</span>
+        </span>
+        <span class="role-meta">
+          <b>希林娜依高</b>
+          <small>放大镜 · 预警方向</small>
+        </span>
+      </button>
+
+      <button class="leader-btn" type="button" data-role="yiyi" title="按 2 切换希林娜依依（跟队遇逼近自动加速）">
+        <span class="ava-wrap">
+          <img src="assets/common/avatars/yiyi_face.png" alt="希林娜依依">
+          <span class="cd-badge"></span>
+          <span class="key-num">2</span>
+        </span>
+        <span class="role-meta">
+          <b>希林娜依依</b>
+          <small>向日葵 · 自动加速</small>
+        </span>
+      </button>
+
+      <button class="leader-btn" type="button" data-role="secretary" title="按 3 切换秘书（跟队即将被碰自动隐身）">
+        <span class="ava-wrap">
+          <img src="assets/common/avatars/secretary_face.png" alt="秘书">
+          <span class="cd-badge"></span>
+          <span class="key-num">3</span>
+        </span>
+        <span class="role-meta">
+          <b>秘书</b>
+          <small>手账 · 自动隐身</small>
+        </span>
+      </button>
+    </div>
+
+    <div class="skill-zone">
+      <div class="controls-hint">WASD/方向键移动 · 1/2/3换人 · 空格技能</div>
+      <button class="skill-btn" type="button" id="skillBtn" data-role="yigao" aria-label="施放当前领队技能">
+        <span class="sk-ico" id="skIco" style="display:grid;place-items:center;width:28px;height:28px"></span>
+        <span class="sk-name" id="skName">放大镜侦察</span>
+        <span class="sk-key">空格</span>
+        <span class="skill-cd-overlay" id="skCdText"></span>
+      </button>
+    </div>
+  </footer>
+
+  <!-- 通关浮层：保留背后安全屋小院两只兔子欢快玩耍画面 -->
+  <div class="win-modal" id="winModal">
+    <div class="win-card">
+      <div class="win-tag">✦ 春季花园 · 救援达成</div>
+      <h2>两只小兔子都平安回家啦！</h2>
+      <p>瞧，樱花兔和玫瑰兔正在南边安全屋的小院草坪上蹦跳玩耍呢～三位伙伴配合得真默契！</p>
+      <div class="win-stats">
+        <div class="win-stat"><b id="winRabbits">2 / 2</b><span>获救小兔</span></div>
+        <div class="win-stat"><b id="winGems">0 / 5</b><span>收集宝石（可选）</span></div>
+        <div class="win-stat"><b id="winTime">1分20秒</b><span>本趟用时</span></div>
+      </div>
+      <div class="win-actions">
+        <button class="btn-action primary" type="button" id="winReplayBtn">↺ 再玩一次</button>
+        <button class="btn-action" type="button" id="winWatchBtn">◎ 看看院子小兔</button>
+        <a class="btn-action" href="index.html">⌂ 返回首页</a>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="src/scripts/rescue-art.js"></script>
+<script src="src/scripts/rescue-game.js"></script>
+</body>
+</html>
