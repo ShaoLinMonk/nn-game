@@ -4,376 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>四季别墅 · 隐藏之屋 · S1-01 关上的暗室</title>
-<style>
-  :root{
-    --paper:#faf5ea; --paper2:#f3ead9; --card:#fffdf8; --line:#e8dcc8; --line2:#d8c6ac;
-    --ink:#40352c; --muted:#8b7c6a; --coral:#e07a4f; --coral-l:#fdeee5;
-    --sage:#7e9e75; --sage-l:#edf4e8; --lav:#9b84b8; --lav-l:#f2edf8;
-    --gold:#d2a04b; --gold-l:#fdf3dc; --shadow:0 10px 30px rgba(94,68,38,.09);
-    --radius:18px;
-  }
-  *{box-sizing:border-box}
-  html,body{margin:0;padding:0}
-  body{
-    min-height:100vh;color:var(--ink);
-    font-family:"Microsoft YaHei","PingFang SC","Hiragino Sans GB",sans-serif;font-size:14px;
-    background:
-      radial-gradient(circle at 12% 8%,rgba(255,214,224,.42) 0,transparent 32%),
-      radial-gradient(circle at 88% 4%,rgba(196,224,214,.38) 0,transparent 30%),
-      radial-gradient(rgba(196,168,126,.10) 1px,transparent 1px) 0 0/22px 22px,
-      linear-gradient(180deg,#fdf9f1 0%,var(--paper) 55%,var(--paper2) 100%);
-    background-attachment:fixed;
-  }
-  .wrap{max-width:1280px;margin:0 auto;padding:18px 20px 28px}
-
-  /* ============ 顶部 HUD ============ */
-  .hud{
-    display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;
-    background:linear-gradient(135deg,#fffdf9 0%,#fdf6ea 100%);
-    border:1px solid var(--line);border-radius:20px;padding:12px 18px;
-    box-shadow:var(--shadow);margin-bottom:14px;position:relative;overflow:hidden;
-  }
-  .hud::before{content:"";position:absolute;inset:0 0 auto 0;height:3px;
-    background:linear-gradient(90deg,#e8a58a,#efd394,#a9c7a1,#b9a7d1)}
-  .brand{display:flex;align-items:center;gap:13px;min-width:0}
-  .seal{
-    width:46px;height:46px;flex:none;border-radius:14px;display:grid;place-items:center;
-    background:linear-gradient(145deg,#f6b9a2,#e07a4f);color:#fff;font-size:22px;font-weight:700;
-    box-shadow:0 4px 0 #c6663f,0 8px 16px rgba(224,122,79,.28);text-shadow:0 1px 2px rgba(0,0,0,.15)
-  }
-  .brand h1{margin:0;font-size:18px;letter-spacing:.4px;font-weight:700}
-  .brand .sub{margin-top:3px;font-size:12px;color:var(--muted)}
-  .hud-tools{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
-  .meter{display:flex;align-items:center;gap:9px;padding:7px 13px;border-radius:99px;
-    background:#fff;border:1px solid var(--line);box-shadow:inset 0 1px 2px rgba(0,0,0,.03)}
-  .meter .dots{display:flex;gap:5px}
-  .meter i{width:9px;height:9px;border-radius:50%;background:#e9dfd0;transition:.3s}
-  .meter i.on{background:var(--coral);box-shadow:0 0 0 3px rgba(224,122,79,.18)}
-  .meter small{font-size:11px;color:var(--muted);font-weight:600}
-  .btn{
-    font:inherit;font-size:13px;font-weight:600;cursor:pointer;border:1px solid var(--line2);
-    background:#fff;color:var(--ink);border-radius:12px;padding:9px 15px;
-    box-shadow:0 2px 0 rgba(140,110,75,.12);transition:transform .12s,box-shadow .12s,background .15s,border-color .15s;
-    display:inline-flex;align-items:center;gap:7px;white-space:nowrap
-  }
-  .btn:hover{transform:translateY(-1px);border-color:var(--coral);background:#fffaf5}
-  .btn:active{transform:translateY(1px);box-shadow:none}
-  .btn:disabled{opacity:.45;cursor:default;transform:none}
-  .btn-primary{background:linear-gradient(180deg,#eb8b60,#dc7247);color:#fff;border-color:#c7633b;
-    box-shadow:0 3px 0 #b85c36,0 6px 14px rgba(224,122,79,.24)}
-  .btn-primary:hover{background:linear-gradient(180deg,#f0956c,#df794f);border-color:#c7633b}
-  .btn-lav{background:linear-gradient(180deg,#ab95c6,#937ab2);color:#fff;border-color:#7f68a0;
-    box-shadow:0 3px 0 #6f5990,0 6px 14px rgba(155,132,184,.24)}
-  .btn-lav:hover{background:linear-gradient(180deg,#b69fd0,#9c83bb);border-color:#7f68a0}
-  .btn .ico{font-size:15px;line-height:1}
-
-  /* ============ 进度轨道 ============ */
-  .rail{
-    display:flex;align-items:center;gap:0;background:var(--card);border:1px solid var(--line);
-    border-radius:16px;padding:10px 16px;margin-bottom:14px;box-shadow:0 4px 14px rgba(94,68,38,.05)
-  }
-  .rail-node{display:flex;align-items:center;gap:8px;flex:1;min-width:0;position:relative}
-  .rail-node:not(:last-child)::after{content:"";flex:1;height:2px;margin:0 10px;border-radius:2px;
-    background:repeating-linear-gradient(90deg,#e2d5c2 0 5px,transparent 5px 9px);min-width:12px}
-  .rail-node.done:not(:last-child)::after{background:var(--coral);opacity:.45}
-  .rail-dot{
-    width:26px;height:26px;flex:none;border-radius:50%;display:grid;place-items:center;
-    font-size:12px;font-weight:700;background:#f3ece0;color:#a29482;border:2px solid #e2d5c2;transition:.3s
-  }
-  .rail-node.done .rail-dot{background:var(--sage);color:#fff;border-color:#6b8d62}
-  .rail-node.now .rail-dot{background:var(--coral);color:#fff;border-color:#c6663f;
-    box-shadow:0 0 0 4px rgba(224,122,79,.18);animation:dotPulse 1.8s ease-in-out infinite}
-  @keyframes dotPulse{50%{box-shadow:0 0 0 7px rgba(224,122,79,.08)}}
-  .rail-label{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .rail-node.done .rail-label{color:#5c8a5f}
-  .rail-node.now .rail-label{color:#b95d35;font-weight:700}
-
-  /* ============ 主布局 ============ */
-  .layout{display:grid;grid-template-columns:minmax(0,1fr) 292px;gap:16px;align-items:start}
-  .stage{
-    background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
-    padding:9px;box-shadow:var(--shadow);position:relative
-  }
-  .stage-inner{border-radius:12px;overflow:hidden;position:relative;border:1px solid #e5d7c0;
-    background:#f0e5d3;box-shadow:inset 0 2px 10px rgba(70,45,20,.08)}
-  .scene{position:relative;width:100%;line-height:0;overflow:hidden}
-  .scene>img{display:block;width:100%;height:auto;user-select:none;-webkit-user-drag:none}
-
-  /* 场景叠加状态条 */
-  .scene-top{
-    position:absolute;left:12px;top:12px;z-index:5;display:flex;gap:8px;align-items:center;flex-wrap:wrap;
-    pointer-events:none
-  }
-  .state-pill{
-    display:inline-flex;align-items:center;gap:7px;background:rgba(255,253,248,.93);
-    backdrop-filter:blur(4px);border:1px solid rgba(216,198,172,.9);border-radius:99px;
-    padding:5px 12px 5px 6px;font-size:12px;font-weight:600;color:var(--ink);
-    box-shadow:0 3px 10px rgba(70,45,20,.12);line-height:1.4
-  }
-  .state-pill img{width:24px;height:24px;border-radius:50%;object-fit:contain;background:#f7f0e4}
-  .state-pill .tag{font-size:10px;padding:2px 7px;border-radius:99px;background:var(--coral-l);color:#b95d35}
-  .state-pill.observe .tag{background:#fdf0cf;color:#9b6b16}
-  .scene-tip{
-    position:absolute;right:12px;bottom:12px;z-index:5;pointer-events:none;
-    background:rgba(64,53,44,.72);color:#fffaf0;font-size:11px;padding:5px 11px;border-radius:99px;
-    letter-spacing:.2px;line-height:1.4
-  }
-
-  /* 热区 */
-  .hot{position:absolute;cursor:pointer;border-radius:12px;transition:box-shadow .2s,background .2s}
-  .hot:hover{box-shadow:0 0 0 2px #f0a77d,0 0 22px rgba(255,208,150,.75);background:rgba(255,236,204,.14)}
-  .hot .tip{
-    position:absolute;left:50%;top:-30px;transform:translateX(-50%) translateY(4px);
-    background:rgba(255,253,248,.98);border:1px solid #e8c9ad;color:#a95b33;border-radius:99px;
-    padding:4px 12px;font-size:11px;font-weight:600;line-height:1.4;white-space:nowrap;
-    opacity:0;pointer-events:none;box-shadow:0 3px 10px rgba(90,60,30,.16);transition:opacity .16s,transform .16s
-  }
-  .hot.tip-down .tip{top:auto;bottom:-30px}
-  .hot:hover .tip{opacity:1;transform:translateX(-50%) translateY(0)}
-  .hot.glow{animation:hotPulse 1.2s ease-in-out infinite}
-  @keyframes hotPulse{
-    0%,100%{box-shadow:0 0 0 2px rgba(224,122,79,.95),0 0 20px rgba(255,206,140,.75)}
-    50%{box-shadow:0 0 0 6px rgba(224,122,79,.32),0 0 6px rgba(255,206,140,.2)}
-  }
-  .sill-mark{
-    position:absolute;left:14%;top:55%;font-size:13px;font-weight:700;color:#9c4e26;
-    background:rgba(255,250,236,.96);border:1.5px dashed #c88e62;border-radius:9px;
-    padding:4px 11px;display:none;line-height:1.4;box-shadow:0 3px 10px rgba(90,60,30,.15);z-index:4
-  }
-  .sill-mark.show{display:block;animation:pop .35s cubic-bezier(.2,1.4,.5,1)}
-  @keyframes pop{from{transform:scale(.7);opacity:0}to{transform:scale(1);opacity:1}}
-  .curtain-shake{animation:shake .55s ease}
-  @keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
-  /* 观察模式：只亮微光点，不跟随鼠标、不遮挡画面 */
-  .stage-inner.observe-on{box-shadow:0 0 0 2px rgba(210,160,75,.75),inset 0 0 0 2px rgba(210,160,75,.4)}
-  .observe-on .hot:hover{box-shadow:0 0 0 1.5px rgba(210,160,75,.65);background:rgba(255,236,204,.05)}
-  .clue-spark{position:absolute;display:none;width:18px;height:18px;pointer-events:none;z-index:6;
-    transform:translate(-50%,-50%)}
-  .observe-on .clue-spark.on{display:block}
-  .clue-spark::before{content:"";position:absolute;inset:0;border-radius:50%;
-    background:radial-gradient(circle,rgba(255,232,150,.95) 0 22%,rgba(232,180,74,.5) 45%,transparent 72%);
-    animation:sparkPulse 1.6s ease-in-out infinite}
-  .clue-spark::after{content:"";position:absolute;left:50%;top:50%;width:5px;height:5px;border-radius:50%;
-    background:#fff9df;box-shadow:0 0 6px 2px rgba(232,180,74,.9);transform:translate(-50%,-50%)}
-  @keyframes sparkPulse{0%,100%{transform:scale(.85);opacity:.75}50%{transform:scale(1.35);opacity:1}}
-  .observe-on .scene-tip{background:rgba(154,110,34,.86);color:#fffdf4}
-  /* 局部放大特写卡：固定在左下角，可关闭，6 秒自动收起 */
-  .lens-card{position:absolute;left:12px;bottom:12px;z-index:8;width:242px;max-width:62%;
-    background:rgba(255,252,244,.97);border:1.5px solid #d8b46c;border-radius:13px;
-    padding:9px 12px 10px;box-shadow:0 8px 24px rgba(90,60,30,.22);line-height:1.45;
-    opacity:0;transform:translateY(8px);pointer-events:none;transition:opacity .22s,transform .22s}
-  .lens-card.show{opacity:1;transform:translateY(0);pointer-events:auto}
-  .lens-card .lens-head{display:flex;align-items:center;gap:7px;margin-bottom:4px}
-  .lens-card .lens-head img{width:19px;height:19px;object-fit:contain}
-  .lens-card .lens-head b{font-size:12px;color:#9b6b16;flex:1}
-  .lens-card .lens-close{border:0;background:transparent;color:#a8947a;font:inherit;font-size:15px;
-    line-height:1;cursor:pointer;padding:0 2px}
-  .lens-card .lens-text{font-size:12px;color:var(--ink)}
-  .drop{
-    position:absolute;right:12px;top:12px;transform:translateY(-8px);
-    background:rgba(255,253,248,.97);border:1.5px solid #e7cba6;border-radius:99px;
-    padding:5px 13px 5px 7px;display:flex;flex-direction:row;align-items:center;gap:7px;
-    box-shadow:0 8px 22px rgba(90,60,30,.18);opacity:0;pointer-events:none;
-    transition:opacity .25s,transform .3s cubic-bezier(.2,1.3,.5,1);z-index:9;line-height:1.3
-  }
-  .drop.show{opacity:1;transform:translateY(0)}
-  .drop img{width:28px;height:28px;object-fit:contain}
-  .drop b{font-size:12px;color:#a95b33;white-space:nowrap}
-
-  /* ============ 对话气泡 ============ */
-  .dialogue{
-    margin-top:14px;background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
-    padding:13px 16px;display:flex;align-items:center;gap:14px;box-shadow:var(--shadow);position:relative
-  }
-  .dlg-portrait{
-    width:62px;height:62px;flex:none;border-radius:50%;background:#f7f0e4;
-    border:2.5px solid #f0d9bf;box-shadow:0 3px 10px rgba(90,60,30,.12);
-    display:grid;place-items:center;overflow:hidden
-  }
-  .dlg-portrait img{width:100%;height:100%;object-fit:contain;transform:scale(1.18)}
-  .dlg-body{flex:1;min-width:0}
-  .dlg-head{display:flex;align-items:center;gap:8px;margin-bottom:4px}
-  .dlg-name{font-size:12px;font-weight:700;color:var(--coral);background:var(--coral-l);
-    padding:2px 10px;border-radius:99px}
-  .dlg-name.yiyi{color:#567b4d;background:var(--sage-l)}
-  .dlg-name.secretary{color:#765d99;background:var(--lav-l)}
-  .dlg-line{font-size:14px;line-height:1.65;animation:fadeIn .25s ease}
-  @keyframes fadeIn{from{opacity:0;transform:translateY(3px)}to{opacity:1;transform:none}}
-  .dlg-action{flex:none}
-
-  /* ============ 侧栏 ============ */
-  .side{display:flex;flex-direction:column;gap:12px}
-  .panel{
-    background:var(--card);border:1px solid var(--line);border-radius:16px;padding:13px;
-    box-shadow:0 4px 16px rgba(94,68,38,.06)
-  }
-  .panel-title{
-    display:flex;align-items:center;justify-content:space-between;font-size:12px;font-weight:700;
-    color:var(--muted);letter-spacing:.6px;margin-bottom:10px
-  }
-  .panel-title em{font-style:normal;font-size:10px;font-weight:600;color:#b4a48f}
-  .chars{display:flex;flex-direction:column;gap:8px}
-  .charbtn{
-    display:grid;grid-template-columns:46px minmax(0,1fr) auto;
-    grid-template-rows:auto auto;column-gap:10px;row-gap:7px;align-items:center;
-    padding:9px 10px;border-radius:14px;
-    border:1.5px solid var(--line);background:#fff;text-align:left;width:100%;
-    transition:.15s;position:relative;cursor:pointer
-  }
-  .charbtn.glow{animation:hotPulse 1.2s ease-in-out infinite}
-  .char-main{display:contents}
-  .charbtn:hover{border-color:#dfb595;background:#fffaf4;transform:translateX(2px)}
-  .charbtn.active{border-color:var(--coral);background:linear-gradient(90deg,#fef1e8,#fffaf6);
-    box-shadow:0 3px 12px rgba(224,122,79,.14)}
-  .charbtn.active::before{content:"";position:absolute;left:-1.5px;top:10px;bottom:10px;width:3px;
-    border-radius:3px;background:var(--coral)}
-  .charbtn[data-c="yiyi"].active{border-color:var(--sage);background:linear-gradient(90deg,#f0f6ed,#fbfdf9)}
-  .charbtn[data-c="yiyi"].active::before{background:var(--sage)}
-  .charbtn[data-c="secretary"].active{border-color:var(--lav);background:linear-gradient(90deg,#f4eff9,#fdfbff)}
-  .charbtn[data-c="secretary"].active::before{background:var(--lav)}
-  .cava{
-    grid-column:1;grid-row:1/3;align-self:center;
-    width:46px;height:46px;border-radius:50%;background:#f7f0e4;
-    border:1.5px solid #e9dcc9;display:grid;place-items:center
-  }
-  .cava>img{width:100%;height:100%;object-fit:contain;transform:scale(1.14);border-radius:50%}
-  .charbtn.active .cava{border-color:currentColor}
-  .cinfo{grid-column:2;grid-row:1;min-width:0}
-  .cinfo b{display:block;font-size:13px;font-weight:700}
-  .cinfo small{display:block;color:var(--muted);font-size:11px;margin-top:2px}
-  .ckey{grid-column:3;grid-row:1;justify-self:end;
-    font-size:10px;color:#b5a693;border:1px solid #e7dccb;border-radius:5px;padding:1px 5px;background:#faf6ee}
-  .charbtn.active .ckey{background:var(--coral);color:#fff;border-color:var(--coral)}
-  .charbtn[data-c="yiyi"].active .ckey{background:var(--sage);border-color:var(--sage)}
-  .charbtn[data-c="secretary"].active .ckey{background:var(--lav);border-color:var(--lav)}
-
-  /* 头像旁专属的「技能 · 道具」格区：位于名字下方、紧邻头像右侧，不叠在头像上 */
-  .kit-zone{
-    grid-column:2/4;grid-row:2;border:1px dashed #e2d1b8;border-radius:11px;
-    background:rgba(255,253,248,.9);padding:5px 6px 6px;display:flex;flex-direction:column;gap:4px;
-    transition:.15s;cursor:default
-  }
-  .charbtn.active .kit-zone{border-color:#e9c3a9;background:#fffdfa}
-  .charbtn[data-c="yiyi"].active .kit-zone{border-color:#bdd3b5}
-  .charbtn[data-c="secretary"].active .kit-zone{border-color:#cdbfe0}
-  .kit-head{font-size:10px;font-weight:700;color:#9c886e;letter-spacing:.6px;line-height:1}
-  .kit-head i{font-style:normal;color:#bf8b38}
-  .kit-grid{display:flex;align-items:center;flex-wrap:wrap;gap:5px;min-height:34px}
-  .kchip{width:34px;height:34px;border-radius:10px;border:1.5px solid #e7d7c2;background:#fffdf8;
-    display:grid;place-items:center;padding:4px;cursor:pointer;position:relative;transition:.15s;flex:none}
-  .kchip img,.kchip svg{width:100%;height:100%;object-fit:contain;pointer-events:none}
-  .kchip .kbadge{position:absolute;top:-5px;right:-4px;font-size:8px;font-weight:700;line-height:1;
-    padding:2px 3px;border-radius:5px;pointer-events:none}
-  .kchip.skill{background:var(--gold-l);border-color:#e6c98c;box-shadow:0 1px 4px rgba(210,160,75,.16)}
-  .kchip.skill .kbadge{background:var(--gold);color:#fff}
-  .kchip.skill:hover:not(.passive){transform:translateY(-2px);border-color:var(--gold)}
-  .kchip.skill.on{background:var(--gold);border-color:#b3822e;box-shadow:0 0 0 3px rgba(210,160,75,.28)}
-  .kchip.skill.on .kbadge{background:#fff;color:#b3822e}
-  .kchip.skill.passive{opacity:.92;cursor:default}
-  .kchip.item{background:#fffaf2}
-  .kchip.item .kbadge{background:#e6d2b5;color:#7a6448}
-  .kchip.item:hover{transform:translateY(-2px);border-color:var(--coral);box-shadow:0 3px 8px rgba(224,122,79,.18)}
-  .kchip::after{content:attr(data-name);position:absolute;bottom:calc(100% + 6px);left:50%;
-    transform:translateX(-50%) translateY(3px);background:#40352c;color:#fff;font-size:10px;
-    font-weight:600;padding:3px 7px;border-radius:6px;white-space:nowrap;opacity:0;
-    pointer-events:none;transition:.14s;z-index:6}
-  .kchip:hover::after{opacity:1;transform:translateX(-50%)}
-  .kdiv{width:1px;height:22px;background:#e5d5bf;margin:0 1px;flex:none}
-  .kempty{font-size:10px;color:#a9997f}
-  .hint-card{background:linear-gradient(135deg,#f6f1fb,#fdfbff);border-color:#e4d9ef}
-  .hint-card .panel-title{color:#7c659c}
-  .hint-level{display:flex;gap:4px;margin-bottom:9px}
-  .hint-level i{flex:1;height:5px;border-radius:99px;background:#e7dff0;transition:.3s}
-  .hint-level i.on{background:var(--lav)}
-  .hint-card .btn{width:100%;justify-content:center}
-  .hint-tip{font-size:11px;color:#917faa;margin-top:7px;text-align:center}
-
-  /* ============ 弹窗 ============ */
-  .modal{position:fixed;inset:0;background:rgba(46,36,27,.56);backdrop-filter:blur(3px);
-    display:none;align-items:center;justify-content:center;padding:18px;z-index:30}
-  .modal.show{display:flex;animation:fadeIn .2s ease}
-  .box{
-    background:var(--card);border:1px solid var(--line2);border-radius:22px;padding:22px 24px;
-    max-width:520px;width:100%;max-height:92vh;overflow:auto;box-shadow:0 24px 64px rgba(36,24,12,.34);
-    position:relative;animation:pop .28s cubic-bezier(.2,1.3,.5,1)
-  }
-  .box::before{content:"";position:absolute;inset:0 0 auto 0;height:4px;border-radius:22px 22px 0 0;
-    background:linear-gradient(90deg,#e8a58a,#efd394,#a9c7a1)}
-  .box h3{margin:0 0 6px;font-size:18px;font-weight:700;display:flex;align-items:center;gap:8px}
-  .box h3 .em{font-size:12px;color:var(--muted);font-weight:600;background:#f5efe4;padding:3px 9px;border-radius:99px}
-  .note{font-size:12px;color:var(--muted);line-height:1.7;margin:0 0 14px}
-  .row{display:flex;gap:9px;align-items:center;flex-wrap:wrap;margin-top:14px}
-
-  /* 摆放槽 */
-  .sill{display:flex;gap:10px;background:linear-gradient(180deg,#f3e3c8,#e8d2ad);
-    border:1px solid #d5b98c;border-radius:14px;padding:14px;box-shadow:inset 0 2px 6px rgba(120,85,40,.14)}
-  .slot{flex:1;height:74px;border-radius:11px;background:rgba(255,252,245,.65);
-    border:2px dashed #c8a97c;display:grid;place-items:center;font-size:12px;color:#a58a68;transition:.25s}
-  .slot.filled{border-style:solid;border-color:#b98f5b;background:#fffaf0;color:#fff;font-weight:700}
-  .slot.filled span{width:48px;height:48px;border-radius:9px;display:grid;place-items:center;
-    font-size:15px;box-shadow:inset 0 -4px 0 rgba(0,0,0,.12),0 3px 8px rgba(90,60,30,.2);animation:pop .3s}
-  .swatches{display:flex;gap:10px;justify-content:center;margin-top:14px;flex-wrap:wrap}
-  .swatch{width:58px;height:58px;border-radius:14px;border:2px solid rgba(255,255,255,.85);
-    color:#fff;font-weight:700;font-size:14px;cursor:pointer;
-    box-shadow:0 4px 0 rgba(0,0,0,.14),0 6px 14px rgba(90,60,30,.16);transition:.14s}
-  .swatch:hover{transform:translateY(-3px)}
-
-  /* 密码转盘 */
-  .dial-wrap{display:flex;justify-content:center;gap:12px;padding:16px;
-    background:linear-gradient(145deg,#f5ead4,#e9d7b6);border:1px solid #d6bc91;border-radius:16px;
-    box-shadow:inset 0 2px 8px rgba(110,80,40,.14)}
-  .dial{width:66px;background:linear-gradient(180deg,#fffdf8,#f3e7d1);
-    border:2px solid #c9a971;border-radius:13px;overflow:hidden;
-    box-shadow:0 4px 10px rgba(90,60,30,.18);text-align:center}
-  .dial .up,.dial .down{display:block;width:100%;border:0;background:#f1e3c8;cursor:pointer;
-    font-size:13px;color:#9c773f;padding:3px 0;line-height:1}
-  .dial .up:hover,.dial .down:hover{background:#e8d3ae}
-  .digit{width:100%;height:56px;border:0;background:transparent;text-align:center;font-size:30px;
-    font-weight:700;color:#5a4124;font-family:"Georgia",serif;outline:none}
-  .dial .color-tag{height:16px;font-size:10px;font-weight:700;color:#fff;line-height:16px}
-  .pin-box{display:flex;align-items:center;gap:10px;padding:10px 14px;background:#faf5ea;
-    border:1px dashed var(--line2);border-radius:12px;margin-top:12px;font-size:12px}
-  .pin-box img{width:34px;height:34px;object-fit:contain}
-  .pin-box button{margin-left:auto}
-
-  /* 通关 */
-  .win{text-align:center}
-  .win .medal{width:88px;height:88px;object-fit:contain;animation:medal .6s cubic-bezier(.2,1.5,.4,1)}
-  @keyframes medal{from{transform:scale(.4) rotate(-20deg);opacity:0}to{transform:none;opacity:1}}
-  .win .stamp{display:inline-block;background:var(--gold-l);border:1px solid #e8c88a;color:#a4691d;
-    border-radius:99px;padding:5px 14px;font-size:12px;font-weight:700;margin:6px 0 12px}
-  .win img.passage{width:100%;border-radius:14px;border:1px solid var(--line);margin:6px 0 14px}
-  .win p{line-height:1.75;font-size:13px;margin:6px 0;text-align:left;background:#faf6ee;
-    padding:7px 12px;border-radius:10px;border-left:3px solid var(--coral)}
-  .win p:nth-of-type(2){border-left-color:var(--sage)}
-  .win p:nth-of-type(3){border-left-color:var(--lav)}
-
-  /* 花瓣 */
-  .petal{position:fixed;top:-20px;pointer-events:none;opacity:.55;z-index:1;
-    animation:fall linear infinite}
-  @keyframes fall{to{transform:translate(60px,110vh) rotate(360deg);opacity:0}}
-
-  @media(max-width:920px){
-    .layout{grid-template-columns:1fr}
-    .side{display:grid;grid-template-columns:repeat(2,1fr)}
-    .rail{flex-wrap:wrap;gap:8px}
-    .rail-node{flex:1 1 40%}
-  }
-  @media(max-width:560px){
-    .wrap{padding:10px}
-    .side{grid-template-columns:1fr}
-    .hud{padding:10px 12px}
-    .brand h1{font-size:15px}
-    .rail-label{display:none}
-    .dialogue{flex-wrap:wrap}
-  }
-</style>
+<link rel="stylesheet" href="src/styles/game.css">
 </head>
 <body>
 <div class="wrap">
   <header class="hud">
     <div class="brand">
-      <div class="seal">春</div>
+      <a class="seal" href="index.html" title="返回四季别墅选关首页">春</a>
       <div>
         <h1>四季别墅 · 隐藏之屋</h1>
         <div class="sub">S1-01《关上的暗室》｜偶然发现暗门，机关已关闭 · 找出线索打开后面的门</div>
@@ -381,8 +18,11 @@
     </div>
     <div class="hud-tools">
       <div class="meter" title="线索进度"><div class="dots" id="meter"></div><small id="meterText">线索 0 / 5</small></div>
-      <button class="btn btn-lav" id="hintBtn"><span class="ico">✦</span>秘书提示</button>
-      <button class="btn" id="resetBtn"><span class="ico">↺</span>重来</button>
+      <a class="btn btn-sm" href="index.html">⌂ 选关</a>
+      <button class="btn btn-sm" type="button" id="labelBtn" title="显示或隐藏场景热区名称">◎ 位置提示</button>
+      <button class="btn btn-sm" type="button" id="voiceBtn" title="开启或关闭台词语音朗读"><span class="ico">🔈</span>朗读</button>
+      <button class="btn btn-lav" type="button" id="hintBtn"><span class="ico">✦</span>秘书提示</button>
+      <button class="btn" type="button" id="resetBtn"><span class="ico">↺</span>重来</button>
     </div>
   </header>
 
@@ -393,10 +33,10 @@
       <div class="stage">
         <div class="stage-inner" id="stageInner">
           <div class="scene" id="scene">
-            <img src="assets/bedroom_spring.jpg" alt="春季隐藏暗室场景">
+            <img src="assets/levels/s1-01/scene.jpg" alt="春季隐藏暗室场景">
             <div class="scene-top">
               <div class="state-pill" id="statePill">
-                <img id="stateFace" src="assets/avatars/yigao_face.png" alt="">
+                <img id="stateFace" src="assets/common/avatars/yigao_face.png" alt="">
                 <span id="stateName">希林娜依高</span>
                 <span class="tag" id="stateTag">放大镜 · 待命</span>
               </div>
@@ -404,19 +44,21 @@
             <div class="scene-tip" id="sceneTip">点一点场景中可疑的地方</div>
 
             <div class="clue-spark" id="sparksill" style="left:20%;top:57%"></div>
-            <div class="clue-spark" id="sparkbox" style="left:63%;top:16%"></div>
 
-            <div class="hot" data-h="sill" style="left:6%;top:52%;width:28%;height:10%"><span class="tip">窗台</span></div>
+            <div class="hot" data-h="sill" style="left:6%;top:52%;width:27%;height:10%"><span class="tip">窗台</span></div>
             <div class="hot tip-down" data-h="curtain" style="left:6%;top:3%;width:30%;height:48%"><span class="tip">窗帘</span></div>
             <div class="hot" data-h="bed" style="left:1%;top:82%;width:42%;height:17%"><span class="tip">床底</span></div>
             <div class="hot" data-h="drawer" style="left:33%;top:52%;width:19%;height:28%"><span class="tip">床头柜抽屉</span></div>
             <div class="hot tip-down" data-h="wardrobe" style="left:52%;top:9%;width:22%;height:15%"><span class="tip">衣柜顶</span></div>
             <div class="hot tip-down" data-h="door" style="left:77%;top:5%;width:20%;height:80%"><span class="tip">后面的门</span></div>
 
-            <div class="sill-mark" id="sillMark">← 窗帘</div>
+            <div class="scene-mark" id="sillMark" style="left:14%;top:55%">← 窗帘</div>
             <div class="lens-card" id="lensCard">
-              <div class="lens-head"><img src="assets/props/magnifier.png" alt=""><b id="lensTitle"></b>
-                <button class="lens-close" id="lensClose" title="收起">×</button></div>
+              <div class="lens-head">
+                <img src="assets/common/props/magnifier.png" alt="">
+                <b id="lensTitle"></b>
+                <button class="lens-close" type="button" id="lensClose" title="收起">×</button>
+              </div>
               <div class="lens-text" id="lensText"></div>
             </div>
             <div class="drop" id="drop"><img id="dropImg" src="" alt=""><b id="dropText"></b></div>
@@ -425,12 +67,18 @@
       </div>
 
       <div class="dialogue">
-        <div class="dlg-portrait"><img id="dlgAvatar" src="assets/avatars/secretary_face.png" alt=""></div>
+        <div class="dlg-portrait"><img id="dlgAvatar" src="assets/common/avatars/secretary_face.png" alt=""></div>
         <div class="dlg-body">
-          <div class="dlg-head"><span class="dlg-name secretary" id="dlgSpeaker">秘书</span></div>
-          <div class="dlg-line" id="dlgLine">这间屋子不在别墅的图纸上……先别慌，把线索连起来，后面的门就会打开。</div>
+          <div class="dlg-head">
+            <span class="dlg-name secretary" id="dlgSpeaker">秘书</span>
+            <span class="dlg-step-tag" id="dlgStepTag"></span>
+          </div>
+          <div class="dlg-line" id="dlgLine"></div>
         </div>
-        <div class="dlg-action"><button class="btn btn-lav" id="hintBtn2">✦ 给提示</button></div>
+        <div class="dlg-action">
+          <button class="btn btn-sm" type="button" id="nextIntroBtn" style="display:none">下一句 ▸</button>
+          <button class="btn btn-lav" type="button" id="hintBtn2">✦ 给提示</button>
+        </div>
       </div>
     </div>
 
@@ -440,7 +88,7 @@
         <div class="chars" id="chars">
           <div class="charbtn active" data-c="yigao">
             <div class="char-main">
-              <span class="cava"><img src="assets/avatars/yigao_face.png" alt=""></span>
+              <span class="cava"><img src="assets/common/avatars/yigao_face.png" alt=""></span>
               <span class="cinfo"><b>希林娜依高</b><small>放大镜 · 钻低处</small></span>
               <span class="ckey">1</span>
             </div>
@@ -451,7 +99,7 @@
           </div>
           <div class="charbtn" data-c="yiyi">
             <div class="char-main">
-              <span class="cava"><img src="assets/avatars/yiyi_face.png" alt=""></span>
+              <span class="cava"><img src="assets/common/avatars/yiyi_face.png" alt=""></span>
               <span class="cinfo"><b>希林娜依依</b><small>够高处 · 拉开关</small></span>
               <span class="ckey">2</span>
             </div>
@@ -462,7 +110,7 @@
           </div>
           <div class="charbtn" data-c="secretary">
             <div class="char-main">
-              <span class="cava"><img src="assets/avatars/secretary_face.png" alt=""></span>
+              <span class="cava"><img src="assets/common/avatars/secretary_face.png" alt=""></span>
               <span class="cinfo"><b>秘书</b><small>手账 · 给提示</small></span>
               <span class="ckey">3</span>
             </div>
@@ -477,8 +125,8 @@
       <div class="panel hint-card">
         <div class="panel-title">秘书的三级提示</div>
         <div class="hint-level" id="hintLevel"><i></i><i></i><i></i></div>
-        <button class="btn btn-lav" id="hintBtn3">✦ 请秘书给提示</button>
-        <div class="hint-tip">先给方向 → 再给位置 → 最后演示</div>
+        <button class="btn btn-lav" type="button" id="hintBtn3">✦ 请秘书给提示</button>
+        <div class="hint-tip">先给方向 → 再给位置 → 最后高亮指引</div>
       </div>
     </aside>
   </div>
@@ -486,364 +134,410 @@
 
 <div class="modal" id="modal"><div class="box" id="modalBox"></div></div>
 
+<script src="src/scripts/engine.js"></script>
 <script>
-const ICONS={
-  '铜钥匙':'key','半张照片':'photos','红笔':'redpen','木盒':'box',
-  '另半张照片':'photos','「照片告诉你顺序」便条':'journal','四色积木':'blocks','门闩销':'pin'
-};
-// 道具归属：在各自伙伴卡头像旁的「技能 · 道具」格区显示，点道具即由该角色使用
-const OWNER={
-  '铜钥匙':'yigao','红笔':'yigao','木盒':'yigao','四色积木':'yigao',
-  '半张照片':'secretary','另半张照片':'secretary','「照片告诉你顺序」便条':'secretary',
-  '门闩销':'yiyi'
-};
-const NAMES={yigao:'希林娜依高',yiyi:'希林娜依依',secretary:'秘书'};
-const FACES={yigao:'assets/avatars/yigao_face.png',yiyi:'assets/avatars/yiyi_face.png',secretary:'assets/avatars/secretary_face.png'};
-const TAGS={yigao:'放大镜 · 待命',yiyi:'够高处 · 待命',secretary:'春季手账'};
-const SUNFLOWER='<svg viewBox="0 0 32 32" aria-hidden="true">'+
-  '<g fill="#f2c14e" stroke="#c9972f" stroke-width="1">'+
-  '<ellipse cx="16" cy="6" rx="2.8" ry="5"/><ellipse cx="16" cy="26" rx="2.8" ry="5"/>'+
-  '<ellipse cx="6" cy="16" rx="5" ry="2.8"/><ellipse cx="26" cy="16" rx="5" ry="2.8"/>'+
-  '<ellipse cx="9" cy="9" rx="3" ry="4.5" transform="rotate(-45 9 9)"/>'+
-  '<ellipse cx="23" cy="9" rx="3" ry="4.5" transform="rotate(45 23 9)"/>'+
-  '<ellipse cx="9" cy="23" rx="3" ry="4.5" transform="rotate(45 9 23)"/>'+
-  '<ellipse cx="23" cy="23" rx="3" ry="4.5" transform="rotate(-45 23 23)"/></g>'+
-  '<circle cx="16" cy="16" r="6" fill="#7a5536" stroke="#5c3d24" stroke-width="1"/></svg>';
-const SKILLS={
-  yigao:[{id:'observe',icon:'assets/props/magnifier.png',name:'黄铜放大镜',desc:'细看刻痕与暗纹',flag:'举起'}],
-  yiyi:[{id:'sunflower',icon:SUNFLOWER,name:'向日葵 · 够高处',desc:'收起花茎取高处物件',flag:'被动',passive:true}],
-  secretary:[{id:'journal',icon:'assets/props/journal.png',name:'春季手账',desc:'拼合照片 · 查线索',flag:'翻看'}]
-};
-const HINTS={
-  1:["窗台附近，好像有谁特意留下过记号。","让依高举起黄铜放大镜，仔细看看窗台吧。","用放大镜照一照窗台，看到「← 窗帘」后，再去拉开窗帘。"],
-  2:["钥匙总该配一把锁，房间里哪个小抽屉还锁着呢？","床头柜的抽屉上有个小锁孔，铜钥匙正好用得上。","点依高头像旁的铜钥匙格，再点床头柜抽屉。"],
-  3:["抽屉里的红笔，不只是用来画画的哦。","衣柜顶上有个木盒，得先请依依把它取下来；盒盖上的暗纹，要依高用放大镜才看得见。","依依收起向日葵取下木盒 → 依高用放大镜找到暗纹 → 选红笔涂亮盒盖。"],
-  4:["两半照片拼在一起，好像在告诉我们一个顺序。","把照片放进我的手账里看看……床底下还藏着四块积木呢，依高钻进去看看吧。","依高钻到床底取出四色积木，按红 → 黄 → 蓝 → 绿摆到窗台。"],
-  5:["后面的门上有个四位密码转盘，答案就藏在这个房间里。","按照片里的颜色顺序，数一数房间里红、黄、蓝、绿各有几件吧。","红 3、黄 2、蓝 4、绿 1，输入 3241，再插上门闩销。"]
-};
-let s;
-function init(){
-  s={char:'yigao',observe:false,inv:[],hintLevel:0,
-    flags:{sill:false,curtain:false,drawer:false,box:false,pattern:false,painted:false,
-           merged:false,blocks:false,placed:false,door:false}};
-  document.getElementById('modal').classList.remove('show');
-  document.getElementById('sillMark').classList.remove('show');
-  document.getElementById('drop').classList.remove('show');
-  hideLens();
-  say('secretary','这间屋子不在别墅的图纸上……先别慌，把线索连起来，后面的门就会打开。');
-  render();
-}
-function say(who,text){
-  document.getElementById('dlgSpeaker').textContent=NAMES[who];
-  document.getElementById('dlgSpeaker').className='dlg-name '+who;
-  document.getElementById('dlgLine').textContent=text;
-  const l=document.getElementById('dlgLine');l.style.animation='none';void l.offsetWidth;l.style.animation='';
-  document.getElementById('dlgAvatar').src=FACES[who];
-}
-function has(x){return s.inv.includes(x)}
-function add(x){if(!has(x)){s.inv.push(x);drop(x)}}
-function drop(x){
-  document.getElementById('dropImg').src='assets/props/'+(ICONS[x]||'journal')+'.png';
-  document.getElementById('dropText').textContent='获得 · '+x;
-  const d=document.getElementById('drop');d.classList.add('show');
-  clearTimeout(window._dropT);window._dropT=setTimeout(()=>d.classList.remove('show'),1700);
-}
-function showLens(title,text){
-  document.getElementById('lensTitle').textContent=title;
-  document.getElementById('lensText').textContent=text;
-  document.getElementById('lensCard').classList.add('show');
-  clearTimeout(window._lensT);window._lensT=setTimeout(hideLens,6000);
-}
-function hideLens(){
-  document.getElementById('lensCard').classList.remove('show');
-  clearTimeout(window._lensT);
-}
-document.getElementById('lensClose').addEventListener('click',hideLens);
-function step(){
-  const f=s.flags;
-  if(f.door) return 6;
-  if(f.placed) return 5;
-  if(f.painted) return 4;
-  if(f.drawer) return 3;
-  if(f.curtain) return 2;
-  return 1;
-}
-function render(){
-  document.querySelectorAll('.charbtn').forEach(b=>b.classList.toggle('active',b.dataset.c===s.char));
-  const onObserve=s.observe&&s.char==='yigao';
-  document.getElementById('stageInner').classList.toggle('observe-on',onObserve);
-  document.getElementById('sceneTip').textContent=onObserve?'观察中 · 点金色微光处细看':'点一点场景中可疑的地方';
-  document.getElementById('sparksill').classList.toggle('on',onObserve&&!s.flags.sill);
-  document.getElementById('sparkbox').classList.toggle('on',onObserve&&has('木盒')&&!s.flags.pattern);
-  if(!onObserve)hideLens();
+(function () {
+  const ICONS = {
+    '铜钥匙': 'assets/levels/s1-01/key.png',
+    '半张照片': 'assets/levels/s1-01/photos.png',
+    '红笔': 'assets/levels/s1-01/redpen.png',
+    '木盒': 'assets/levels/s1-01/box.png',
+    '另半张照片': 'assets/levels/s1-01/photos.png',
+    '「照片告诉你顺序」便条': 'assets/common/props/journal.png',
+    '四色积木': 'assets/levels/s1-01/blocks.png',
+    '门闩销': 'assets/levels/s1-01/pin.png'
+  };
+  const OWNER = {
+    '铜钥匙': 'yigao', '红笔': 'yigao', '木盒': 'yigao', '四色积木': 'yigao',
+    '半张照片': 'secretary', '另半张照片': 'secretary', '「照片告诉你顺序」便条': 'secretary',
+    '门闩销': 'yiyi'
+  };
+  const HINTS = {
+    1: [
+      '窗台附近，好像有谁特意留下过记号。',
+      '让依高举起黄铜放大镜，仔细看看窗台吧。',
+      '点依高的放大镜技能格开启观察，点窗台看到「← 窗帘」后，再拉开窗帘。'
+    ],
+    2: [
+      '钥匙总该配一把锁，房间里哪个小抽屉还锁着呢？',
+      '床头柜的抽屉上有个小锁孔，铜钥匙正好用得上。',
+      '点依高道具栏里的铜钥匙，或直接点床头柜抽屉即可开锁。'
+    ],
+    3: [
+      '抽屉里的红笔，不只是用来画画的哦。',
+      '衣柜顶上有个木盒，得先请依依把它取下来；盒盖上的暗纹，要依高用放大镜才看得见。',
+      '依依点衣柜顶取下木盒 → 依高开放大镜点木盒看出暗纹 → 点红笔涂亮盒盖。'
+    ],
+    4: [
+      '两半照片拼在一起，好像在告诉我们一个顺序。',
+      '点秘书的手账拼好照片……床底下还藏着四块积木呢，依高钻进去看看吧。',
+      '先点秘书手账拼合照片，再让依高点床底取出四色积木，按红 → 黄 → 蓝 → 绿摆到窗台。'
+    ],
+    5: [
+      '后面的门上有个四位密码转盘，答案就藏在这个房间里。',
+      '按照片里的颜色顺序，数一数房间里红、黄、蓝、绿物件各有几件吧（窗帘和挂画不算哦）。',
+      '红 3（桶+方块+小车）、黄 2（闹钟+圆球）、蓝 4（2方块+2小车）、绿 1（床头柜圆球），插上门闩销并输入 3241。'
+    ]
+  };
 
-  // 场景状态胶囊
-  document.getElementById('stateFace').src=FACES[s.char];
-  document.getElementById('stateName').textContent=NAMES[s.char];
-  const tag=document.getElementById('stateTag');
-  tag.textContent=s.char==='yigao'&&s.observe?'放大镜 · 观察中':s.char==='yigao'?'放大镜 · 待命':
-    s.char==='yiyi'?'够高处 · 待命':'春季手账';
-  document.getElementById('statePill').classList.toggle('observe',s.observe&&s.char==='yigao');
+  let game;
 
-  // 头像旁的「技能 · 道具」格区：每张伙伴卡各自独立，头像保持干净
-  ['yigao','yiyi','secretary'].forEach(c=>{
-    const skills=SKILLS[c].map(k=>{
-      const on=k.id==='observe'&&s.observe;
-      const nm=k.name+(k.passive?'（自动）':'');
-      return '<button class="kchip skill'+(k.passive?' passive':'')+(on?' on':'')+'" data-skill="'+k.id+'" data-name="'+nm+'"'+
-        ' aria-label="'+k.name+'：'+k.desc+'">'+
-        '<span class="kbadge">技</span>'+
-        (k.icon.startsWith('<svg')?k.icon:'<img src="'+k.icon+'" alt="">')+'</button>';
-    }).join('');
-    const items=s.inv.filter(x=>(OWNER[x]||'yigao')===c).map(x=>
-      '<button class="kchip item" data-item="'+x+'" data-name="'+x+'" aria-label="'+x+'：点一下使用">'+
-      '<span class="kbadge">物</span>'+
-      '<img src="assets/props/'+(ICONS[x]||'journal')+'.png" alt=""></button>').join('');
-    document.getElementById('kit-'+c).innerHTML=skills+'<span class="kdiv"></span>'+
-      (items||'<span class="kempty">暂无道具</span>');
-  });
+  function showPhotoSheet() {
+    game.showModal(
+      '<h3>春季手账 · 拼合的照片 <span class="em">线索已记录</span></h3>' +
+      '<p class="note">秘书把两半照片对齐贴进手账，照片里画着四只小玩偶和它们面前的彩色积木：</p>' +
+      '<div class="journal-sheet">' +
+      '<div class="clue-strip">' +
+      '<div class="clue-pill" style="background:#e2694f">第 1 位 · 红<small>红色积木</small></div>' +
+      '<div class="clue-pill" style="background:#e8b84b">第 2 位 · 黄<small>黄色积木</small></div>' +
+      '<div class="clue-pill" style="background:#5b93c9">第 3 位 · 蓝<small>蓝色积木</small></div>' +
+      '<div class="clue-pill" style="background:#6cab78">第 4 位 · 绿<small>绿色积木</small></div>' +
+      '</div>' +
+      '<div class="note-box">便条写着：<b>「照片告诉你顺序」</b>（红 → 黄 → 蓝 → 绿）。' +
+      (game.state.flags.placed ? '<br>窗台暗格字条：<b>「按照片顺序，数一数房间里四种颜色的玩具与摆件各有几件」</b>。' : '') +
+      '</div></div>' +
+      '<div class="row" style="justify-content:flex-end"><button class="btn btn-primary" type="button" id="jok">记住了</button></div>'
+    );
+    document.getElementById('jok').onclick = game.closeModal;
+  }
 
-  // 进度轨道与线索计数
-  const names=['窗台刻痕与窗帘','铜钥匙开抽屉','衣柜顶木盒','拼照片摆积木','打开后面的门'];
-  const cur=step();
-  document.getElementById('steps').innerHTML=names.map((n,i)=>
-    '<div class="rail-node '+(cur>i+1?'done':cur===i+1?'now':'')+'">'+
-    '<span class="rail-dot">'+(cur>i+1?'✓':i+1)+'</span><span class="rail-label">'+n+'</span></div>').join('');
-  const found=Math.min(cur-1,5);
-  document.getElementById('meter').innerHTML=Array.from({length:5},(_,i)=>'<i class="'+(i<found?'on':'')+'"></i>').join('');
-  document.getElementById('meterText').textContent='线索 '+found+' / 5';
-
-  // 提示等级灯
-  document.querySelectorAll('#hintLevel i').forEach((e,i)=>e.classList.toggle('on',i<s.hintLevel));
-  document.querySelectorAll('.hot').forEach(e=>e.classList.remove('glow'));
-}
-function hint(){
-  const cur=Math.min(step(),5);
-  s.hintLevel=Math.min(s.hintLevel+1,3);
-  say('secretary',HINTS[cur][s.hintLevel-1]);
-  if(s.hintLevel===3){
-    const target={1:'sill',2:'drawer',3:'wardrobe',4:'bed',5:'door'}[cur];
-    const el=document.querySelector('[data-h="'+target+'"]');
-    if(el)el.classList.add('glow');
-    setTimeout(()=>el&&el.classList.remove('glow'),5000);
-  }
-  render();
-}
-function useItem(x){
-  if(x==='铜钥匙'){clickHot('drawer');return;}
-  if(x==='红笔'){if(has('木盒'))useItem('木盒');else say('yigao','红笔先收好，等找到要涂色的东西再用吧。');return;}
-  if(x==='木盒'){
-    if(!s.flags.pattern){
-      if(s.char==='yigao'&&s.observe){
-        s.flags.pattern=true;
-        showLens('盒盖暗纹','放大后，木盒盖上浮出淡淡的四瓣花轮廓——用红笔涂一涂试试！');
-        say('yigao','放大镜看出盒盖上有淡淡的花纹轮廓，用红笔涂一涂试试！');
-      }
-      else say('yigao','木盒盖子上光秃秃的……也许该用放大镜仔细看看？');
-    } else if(has('红笔')){
-      s.flags.painted=true;add('另半张照片');add('「照片告诉你顺序」便条');
-      say('secretary','红笔涂亮暗纹，木盒弹开了！得到另半张照片和一张便条。');
-    } else say('secretary','还缺一支红笔把暗纹涂亮。');
-    render();return;
-  }
-  if(x==='四色积木'){openBlocks();return;}
-  say(s.char,'这个先留着，等会儿应该会用上。');
-}
-function clickHot(h){
-  const f=s.flags;
-  if(h==='sill'){
-    if(f.blocks&&!f.placed){openBlocks();return;}
-    if(f.curtain){say('yigao','窗帘已经拉开啦，铜钥匙也拿到手了。');return;}
-    if(s.char==='yigao'&&s.observe){
-      f.sill=true;document.getElementById('sillMark').classList.add('show');
-      showLens('窗台刻痕','放大后，木窗台上有一道浅浅的刻痕：「← 窗帘」');
-      say('yigao','窗台上刻着一个小小的箭头：「← 窗帘」！');
-    } else say('yigao','窗台好像没什么特别……要不要举起放大镜仔细看看？');
-    render();return;
-  }
-  if(h==='curtain'){
-    if(f.curtain){say('yigao','窗帘已经拉开啦。');return;}
-    if(f.sill){
-      f.curtain=true;add('铜钥匙');
-      document.querySelector('[data-h="curtain"]').classList.add('curtain-shake');
-      setTimeout(()=>document.querySelector('[data-h="curtain"]').classList.remove('curtain-shake'),600);
-      say('yigao','窗帘被风掀起，掉出一把铜钥匙！');
-    } else say('yigao','窗帘鼓鼓的……先仔细看看窗台有没有留下什么记号吧。');
-    render();return;
-  }
-  if(h==='drawer'){
-    if(f.drawer){say('secretary','抽屉已经打开过啦。');return;}
-    if(has('铜钥匙')){f.drawer=true;add('半张照片');add('红笔');say('secretary','铜钥匙打开抽屉！里面有半张照片和一支红笔。');}
-    else say('secretary','抽屉锁着，需要一把小小的铜钥匙。');
-    render();return;
-  }
-  if(h==='wardrobe'){
-    if(f.box){say('yiyi','木盒已经取下来啦，点依高头像旁的木盒格看看。');return;}
-    if(s.char==='yiyi'){f.box=true;add('木盒');say('yiyi','我把向日葵收好，抬头一伸手——够到衣柜顶的木盒啦！');}
-    else say('yiyi','衣柜顶太高了，请依依来帮忙吧。');
-    render();return;
-  }
-  if(h==='bed'){
-    if(f.blocks){say('yigao','积木已经拿出来了，去窗台摆一摆吧。');return;}
-    if(s.char!=='yigao'){say('yigao','床底太矮了，只有我钻得进去哦。');return;}
-    if(!f.merged){say('yigao','等等，床底下好像藏着什么东西……先弄清楚照片的顺序吧。');return;}
-    f.blocks=true;add('四色积木');
-    say('yigao','找到四块彩色积木啦！按照片顺序摆到窗台试试。');
-    render();return;
-  }
-  if(h==='door'){
-    if(f.door){win();return;}
-    if(!f.placed){say('secretary','后面的门被机关锁住了，得先找到门闩销和四位密码。');return;}
-    openDial();return;
-  }
-}
-document.querySelectorAll('.hot').forEach(el=>el.addEventListener('click',()=>{s.hintLevel=0;clickHot(el.dataset.h)}));
-document.getElementById('chars').addEventListener('click',e=>{
-  const sk=e.target.closest('[data-skill]');
-  if(sk){
-    if(sk.classList.contains('passive')){
-      const c=sk.closest('.charbtn').dataset.c;
-      if(s.char!==c){s.char=c;s.observe=false;s.hintLevel=0;}
-      say(c,'够高处是依依的被动技能，看到高处的东西点一下就好～');
-      render();return;
+  function inspectOrPaintBox() {
+    const s = game.state;
+    const f = s.flags;
+    if (f.painted) {
+      game.say('secretary', '木盒已经弹开啦，里面的另半张照片和便条都收进我的手账里了。');
+      return;
     }
-    if(sk.dataset.skill==='observe')toggleObserve();
-    if(sk.dataset.skill==='journal')openJournal();
-    return;
-  }
-  const it=e.target.closest('[data-item]');
-  if(it){
-    const c=it.closest('.charbtn').dataset.c;
-    if(s.char!==c)switchChar(c);
-    useItem(it.dataset.item);
-    return;
-  }
-  const cb=e.target.closest('.charbtn');
-  if(cb)switchChar(cb.dataset.c);
-});
-function switchChar(c){
-  s.char=c;s.hintLevel=0;s.observe=false;
-  const lines={yigao:'我来看看有什么小细节～',yiyi:'高处交给我吧！',secretary:'我翻到春季粉色书签页了，需要提示随时叫我。'};
-  say(c,lines[c]);render();
-}
-function toggleObserve(){
-  if(s.char!=='yigao')switchChar('yigao');
-  s.observe=!s.observe;render();
-  say('yigao',s.observe?'举起放大镜～金色的微光处，就是值得细看的地方。':'先把放大镜收起来。');
-}
-function openJournal(){
-  if(s.char!=='secretary')switchChar('secretary');
-  const f=s.flags;
-  if(has('半张照片')&&has('另半张照片')&&!f.merged){
-    f.merged=true;say('secretary','两半照片拼好啦！顺序是：红 → 黄 → 蓝 → 绿。');
-  } else if(f.merged){say('secretary','照片顺序：红 → 黄 → 蓝 → 绿。接下来该依高钻床底取积木啦。');}
-  else say('secretary','手账里还缺拼图线索，先去找找两半照片吧。');
-  render();
-}
-['hintBtn','hintBtn2','hintBtn3'].forEach(id=>document.getElementById(id).addEventListener('click',hint));
-document.getElementById('resetBtn').addEventListener('click',init);
-document.addEventListener('keydown',e=>{
-  if(e.key==='Escape'){closeModal();return;}
-  if(document.getElementById('modal').classList.contains('show'))return;
-  if(e.key==='1')switchChar('yigao');
-  if(e.key==='2')switchChar('yiyi');
-  if(e.key==='3')switchChar('secretary');
-  if(e.key.toLowerCase()==='h')hint();
-});
-
-function showModal(html){document.getElementById('modalBox').innerHTML=html;document.getElementById('modal').classList.add('show')}
-function closeModal(){document.getElementById('modal').classList.remove('show')}
-function openBlocks(){
-  const colors=[['红','#e2694f'],['黄','#e8b84b'],['蓝','#5b93c9'],['绿','#6cab78']];
-  showModal(
-    '<h3>窗台机关 · 摆放四色积木 <span class="em">顺序解谜</span></h3>'+
-    '<p class="note">两半照片拼出的顺序是：<b>红 → 黄 → 蓝 → 绿</b>。按顺序点击下面的积木。</p>'+
-    '<div class="sill" id="brow">'+colors.map((c,i)=>'<div class="slot" data-i="'+i+'">第 '+(i+1)+' 块</div>').join('')+'</div>'+
-    '<div class="swatches">'+colors.map(([n,c])=>'<button class="swatch" style="background:'+c+'" data-color="'+n+'">'+n+'</button>').join('')+'</div>'+
-    '<div class="row" style="justify-content:flex-end"><button class="btn" id="bclose">先不摆</button></div>'
-  );
-  let seq=[];
-  document.getElementById('bclose').onclick=closeModal;
-  const paint=()=>document.querySelectorAll('#brow .slot').forEach((el,i)=>{
-    const cl=colors.find(c=>c[0]===seq[i]);
-    el.classList.toggle('filled',!!cl);
-    el.innerHTML=cl?'<span style="background:'+cl[1]+'">'+cl[0]+'</span>':'第 '+(i+1)+' 块';
-  });
-  document.querySelectorAll('.swatch').forEach(b=>b.onclick=()=>{
-    seq.push(b.dataset.color);paint();
-    if(seq.length===4){
-      if(seq.join('')==='红黄蓝绿'){
-        s.flags.placed=true;add('门闩销');closeModal();
-        say('secretary','窗台暗格弹开！得到门闩销，还有一张写着「数一数」的小纸条。');render();
+    if (!f.pattern) {
+      if (s.char === 'yigao' && s.observe) {
+        f.pattern = true;
+        game.showLens('盒盖暗纹', '放大后，木盒盖上浮出淡淡的四瓣花轮廓——用红笔涂一涂试试！');
+        game.say('yigao', '放大镜看出盒盖上有淡淡的花纹轮廓，点红笔涂一涂试试！');
       } else {
-        setTimeout(()=>{seq=[];paint();say('yigao','顺序好像不对，再看看照片？');},450);
+        game.say('yigao', '木盒盖子上光秃秃的……先点我的黄铜放大镜开启观察，再来细看木盒吧！');
+      }
+      game.render();
+      return;
+    }
+    if (game.has('红笔')) {
+      f.painted = true;
+      game.markUsed('红笔');
+      game.markUsed('木盒');
+      game.add('另半张照片');
+      game.add('「照片告诉你顺序」便条');
+      game.say('secretary', '红笔涂亮暗纹，木盒咔哒弹开了！得到另半张照片和一张便条，快点我的手账拼起来看看。');
+      game.render();
+    } else {
+      game.say('secretary', '还缺一支红笔把暗纹涂亮，去看看床头柜抽屉打开了没有？');
+    }
+  }
+
+  function openBlocks() {
+    if (game.state.flags.placed) {
+      game.say('secretary', '四色积木已经在窗台摆好，门闩销也拿到啦，去点后面的门吧！');
+      return;
+    }
+    const colors = [['红', '#e2694f'], ['黄', '#e8b84b'], ['蓝', '#5b93c9'], ['绿', '#6cab78']];
+    game.showModal(
+      '<h3>窗台机关 · 摆放四色积木 <span class="em">顺序解谜</span></h3>' +
+      '<p class="note">两半照片拼出的顺序是：<b>红 → 黄 → 蓝 → 绿</b>。按顺序点击下面的积木。</p>' +
+      '<div class="sill" id="brow">' + colors.map((_, i) => '<div class="slot" data-i="' + i + '">第 ' + (i + 1) + ' 块</div>').join('') + '</div>' +
+      '<div class="swatches">' + colors.map(([n, c]) => '<button class="swatch" type="button" style="background:' + c + '" data-color="' + n + '">' + n + '</button>').join('') + '</div>' +
+      '<div class="row" style="justify-content:flex-end"><button class="btn" type="button" id="bclose">先不摆</button></div>'
+    );
+    let seq = [];
+    document.getElementById('bclose').onclick = game.closeModal;
+    const paint = () => document.querySelectorAll('#brow .slot').forEach((el, i) => {
+      const cl = colors.find((c) => c[0] === seq[i]);
+      el.classList.toggle('filled', !!cl);
+      el.innerHTML = cl ? '<span style="background:' + cl[1] + '">' + cl[0] + '</span>' : '第 ' + (i + 1) + ' 块';
+    });
+    document.querySelectorAll('.swatch').forEach((b) => {
+      b.onclick = () => {
+        seq.push(b.dataset.color);
+        paint();
+        if (seq.length === 4) {
+          if (seq.join('') === '红黄蓝绿') {
+            game.state.flags.placed = true;
+            game.markUsed('四色积木');
+            game.add('门闩销');
+            game.closeModal();
+            game.say('secretary', '窗台暗格弹开！得到门闩销，还有一张写着「数一数各色玩具摆件」的小纸条。');
+            game.render();
+          } else {
+            setTimeout(() => {
+              seq = [];
+              paint();
+              game.say('yigao', '顺序好像不对，再看看照片（红 → 黄 → 蓝 → 绿）？');
+            }, 420);
+          }
+        }
+      };
+    });
+  }
+
+  function openDoorDial(preInserted) {
+    game.openDialModal({
+      title: '后面的门 · 四位密码转盘',
+      badgeText: '机关锁',
+      note: '按照片顺序（红 → 黄 → 蓝 → 绿），数一数屋子里对应颜色的玩具与摆件各有几件（可直接键盘输入数字或点上下箭头）。',
+      tags: [['红', '#e2694f'], ['黄', '#e8b84b'], ['蓝', '#5b93c9'], ['绿', '#6cab78']],
+      auxIcon: 'assets/levels/s1-01/pin.png',
+      auxLabel: '门闩销：需插入侧边插槽才能转动机关',
+      auxBtnText: '插入门闩销',
+      auxDoneText: '已插入 ✓',
+      auxInitial: Boolean(preInserted),
+      answer: '3241',
+      missingAuxSay: '门闩销还没插上哦，先点一下「插入门闩销」～',
+      wrongCodeSay: '密码好像不对，再数一遍红、黄、蓝、绿的玩具摆件各有几件，不着急～',
+      onSuccess: () => {
+        game.state.flags.door = true;
+        game.markUsed('门闩销');
+        game.recordBadge({ name: '暗室徽章', levelTitle: 'S1-01 关上的暗室', icon: 'assets/levels/s1-01/badge.png' });
+        game.render();
+        win();
+      }
+    });
+  }
+
+  function win() {
+    game.showModal(
+      '<div class="win"><img class="medal" src="assets/levels/s1-01/badge.png" alt="暗室徽章">' +
+      '<div><span class="stamp">获得 · 暗室徽章</span></div>' +
+      '<h3 style="justify-content:center">后面的门开啦！</h3>' +
+      '<img class="passage" src="assets/common/scenes/hidden_passage.jpg" alt="门后的隐藏石阶通道">' +
+      '<p>依高：「门开啦！后面居然是往下的石阶……」</p>' +
+      '<p>依依：「光是从更深处透出来的，我们一起去看看？」（悄悄握紧了朋友的手）</p>' +
+      '<p>秘书低头打勾、抬头微笑：「春季记录 · 暗室通过。下一扇门，在餐厅下面。」</p>' +
+      '<div class="row" style="justify-content:center">' +
+      '<a class="btn btn-primary" href="level2.html">进入下一关 →</a>' +
+      '<a class="btn" href="index.html">返回选关</a>' +
+      '<button class="btn" type="button" id="again">再玩一次</button>' +
+      '<button class="btn" type="button" id="stay">留在房间</button></div></div>'
+    );
+    document.getElementById('again').onclick = () => game.init(true);
+    document.getElementById('stay').onclick = game.closeModal;
+  }
+
+  game = window.NNGame.createGame({
+    id: 's1-01',
+    steps: ['窗台刻痕与窗帘', '铜钥匙开抽屉', '衣柜顶木盒', '拼照片摆积木', '打开后面的门'],
+    icons: ICONS,
+    owner: OWNER,
+    intro: [
+      ['yigao', '哎？衣柜后面怎么有一道门……我们之前从没见过！'],
+      ['yiyi', '我推一下……咔哒！等等，身后的机关自动关上了。'],
+      ['secretary', '这间屋子不在别墅的图纸上。先别慌，把线索连起来，后面的门就会打开。'],
+      ['yigao', '等等，窗帘怎么鼓鼓的？我们先在窗台附近找找线索吧！']
+    ],
+    defaultSay: ['secretary', '这间屋子不在别墅的图纸上……先别慌，把线索连起来，后面的门就会打开。'],
+    initialFlags: () => ({
+      sill: false, curtain: false, drawer: false, box: false, pattern: false,
+      painted: false, merged: false, blocks: false, placed: false, door: false
+    }),
+    isStepDone: (s, idx) => {
+      const f = s.flags;
+      return [f.curtain, f.drawer, f.painted, f.placed, f.door][idx];
+    },
+    isWon: (s) => Boolean(s.flags.door),
+    getObserveSparkItems: (s) => (game && game.has('木盒') && !s.flags.pattern ? ['木盒'] : []),
+    onResetDOM: (s) => {
+      document.getElementById('sillMark').classList.toggle('show', Boolean(s.flags.sill));
+    },
+    onRender: (s, onObserve) => {
+      document.getElementById('sparksill').classList.toggle('on', onObserve && !s.flags.sill);
+      document.getElementById('sillMark').classList.toggle('show', Boolean(s.flags.sill));
+    },
+    getHint: (s, cur, level) => {
+      const f = s.flags;
+      let text = HINTS[cur][level - 1];
+      let target = null;
+      if (cur === 1) {
+        if (f.sill && !f.curtain) {
+          if (level >= 2) text = '窗台刻痕「← 窗帘」已经找到了，现在直接点窗帘把它拉开吧！';
+          target = { type: 'hot', id: 'curtain' };
+        } else {
+          target = (!s.observe || s.char !== 'yigao') ? { type: 'skill', id: 'observe' } : { type: 'hot', id: 'sill' };
+        }
+      } else if (cur === 2) {
+        target = { type: 'hot', id: 'drawer' };
+      } else if (cur === 3) {
+        if (!f.box) {
+          target = s.char !== 'yiyi' ? { type: 'char', id: 'yiyi' } : { type: 'hot', id: 'wardrobe' };
+          if (level >= 2) text = '先切到依依（按 2 或点依依卡片），再点衣柜顶把木盒取下来。';
+        } else if (!f.pattern) {
+          target = (!s.observe || s.char !== 'yigao') ? { type: 'skill', id: 'observe' } : { type: 'item', id: '木盒' };
+          if (level >= 2) text = '木盒已经取下来了！点依高的黄铜放大镜开启观察，再点依高道具栏里闪金光的木盒。';
+        } else {
+          target = { type: 'item', id: '红笔' };
+          if (level >= 2) text = '盒盖暗纹已经找到了！点依高道具栏里的红笔把暗纹涂亮吧。';
+        }
+      } else if (cur === 4) {
+        if (!f.merged) {
+          target = { type: 'skill', id: 'journal' };
+          if (level >= 2) text = '两半照片都齐了，点秘书的「春季手账」技能格把照片拼起来。';
+        } else if (!f.blocks) {
+          target = s.char !== 'yigao' ? { type: 'char', id: 'yigao' } : { type: 'hot', id: 'bed' };
+          if (level >= 2) text = '照片顺序是红→黄→蓝→绿！切到依高，点床底钻进去取出四色积木。';
+        } else {
+          target = { type: 'hot', id: 'sill' };
+          if (level >= 2) text = '积木拿到手了！点窗台（或依高道具栏的四色积木），按红→黄→蓝→绿摆好。';
+        }
+      } else {
+        target = { type: 'hot', id: 'door' };
+      }
+      return { text, target };
+    },
+    onJournal: () => {
+      const s = game.state;
+      const f = s.flags;
+      if (s.char !== 'secretary') game.switchChar('secretary', true);
+      if (game.has('半张照片') && game.has('另半张照片') && !f.merged) {
+        f.merged = true;
+        game.markUsed('半张照片');
+        game.markUsed('另半张照片');
+        game.markUsed('「照片告诉你顺序」便条');
+        game.say('secretary', '两半照片拼好啦！顺序是：红 → 黄 → 蓝 → 绿。接下来请依高钻床底找积木吧。');
+        game.render();
+        showPhotoSheet();
+      } else if (f.merged) {
+        game.say('secretary', '手账里贴着拼好的照片：红 → 黄 → 蓝 → 绿。');
+        game.render();
+        showPhotoSheet();
+      } else {
+        game.say('secretary', '手账里还缺拼图线索，先去找齐两半照片吧。');
+        game.render();
+      }
+    },
+    onUseItem: (x) => {
+      const f = game.state.flags;
+      if (x === '铜钥匙') {
+        game.state.hintLevel = 0;
+        if (f.drawer) game.say('secretary', '床头柜抽屉已经打开过啦。');
+        else {
+          f.drawer = true;
+          game.markUsed('铜钥匙');
+          game.add('半张照片');
+          game.add('红笔');
+          game.say('secretary', '铜钥匙打开抽屉！里面有半张照片和一支红笔。');
+          game.render();
+        }
+        return;
+      }
+      if (x === '红笔') {
+        if (f.painted) game.say('yigao', '红笔已经把木盒暗纹涂亮啦。');
+        else if (game.has('木盒')) inspectOrPaintBox();
+        else game.say('yigao', '红笔先收好，等找到要涂色的木盒再用吧。');
+        return;
+      }
+      if (x === '木盒') {
+        inspectOrPaintBox();
+        return;
+      }
+      if (x === '半张照片' || x === '另半张照片' || x === '「照片告诉你顺序」便条') {
+        if (game.has('半张照片') && game.has('另半张照片')) {
+          game.closeModal();
+          // 直接调用手账拼合/查看
+          document.querySelector('[data-skill="journal"]').click();
+        } else {
+          game.say('secretary', '这是半张照片，得找到另一半才能拼出完整顺序哦。');
+        }
+        return;
+      }
+      if (x === '四色积木') {
+        openBlocks();
+        return;
+      }
+      if (x === '门闩销') {
+        if (f.door) win();
+        else openDoorDial(true);
+        return;
+      }
+      game.say(game.state.char, '这个先留着，等会儿应该会用上。');
+    },
+    onHotspot: (h) => {
+      const s = game.state;
+      const f = s.flags;
+      if (h === 'sill') {
+        if (f.blocks && !f.placed) { openBlocks(); return; }
+        if (f.curtain) { game.say('yigao', f.placed ? '四色积木已经在窗台上摆得整整齐齐啦。' : '窗帘已经拉开啦，铜钥匙也拿到手了。'); return; }
+        if (s.char === 'yigao' && s.observe) {
+          f.sill = true;
+          game.showLens('窗台刻痕', '放大后，木窗台上有一道浅浅的刻痕：「← 窗帘」');
+          game.say('yigao', '窗台上刻着一个小小的箭头：「← 窗帘」！快去拉一下窗帘试试。');
+        } else {
+          game.say('yigao', '窗台好像没什么特别……点我的黄铜放大镜仔细看看？');
+        }
+        game.render();
+        return;
+      }
+      if (h === 'curtain') {
+        if (f.curtain) { game.say('yigao', '窗帘已经拉开啦。'); return; }
+        if (f.sill) {
+          f.curtain = true;
+          game.add('铜钥匙');
+          const el = document.querySelector('[data-h="curtain"]');
+          el.classList.add('curtain-shake');
+          setTimeout(() => el.classList.remove('curtain-shake'), 600);
+          game.say('yigao', '窗帘一拉开，掉出一把小小的铜钥匙！');
+        } else {
+          game.say('yigao', '窗帘被风吹得鼓鼓的……先用放大镜看看窗台有没有留下记号吧。');
+        }
+        game.render();
+        return;
+      }
+      if (h === 'drawer') {
+        if (f.drawer) { game.say('secretary', '抽屉已经打开过啦，半张照片和红笔都收好了。'); return; }
+        if (game.has('铜钥匙')) {
+          f.drawer = true;
+          game.markUsed('铜钥匙');
+          game.add('半张照片');
+          game.add('红笔');
+          game.say('secretary', '铜钥匙打开抽屉！里面有半张照片和一支红笔。');
+        } else {
+          game.say('secretary', '抽屉锁着，需要一把小小的铜钥匙。');
+        }
+        game.render();
+        return;
+      }
+      if (h === 'wardrobe') {
+        if (f.box) {
+          // 若依高开着观察模式误点衣柜顶原木盒位置，直接贴心衔接木盒观察，不卡玩家！
+          if (s.char === 'yigao' && s.observe && !f.pattern) {
+            inspectOrPaintBox();
+            return;
+          }
+          game.say('yigao', f.painted ? '衣柜顶的木盒已经打开过啦。' : '木盒已经取下来放在我的道具栏里啦，用放大镜看看它吧！');
+          return;
+        }
+        if (s.char === 'yiyi') {
+          f.box = true;
+          game.add('木盒');
+          game.say('yiyi', '我把向日葵收好，抬头一伸手——够到衣柜顶的木盒啦！交给依高仔细看看。');
+        } else {
+          game.say('yiyi', '衣柜顶太高了，切换到我来够吧！');
+        }
+        game.render();
+        return;
+      }
+      if (h === 'bed') {
+        if (f.blocks) { game.say('yigao', f.placed ? '床底已经检查过啦，积木也摆好了。' : '积木已经拿出来了，点窗台去摆一摆吧。'); return; }
+        if (s.char !== 'yigao') { game.say('yigao', '床底太矮了，只有我收起放大镜才钻得进去哦。'); return; }
+        if (!f.merged) { game.say('yigao', '等等，床底下好像藏着积木……先把两半照片交给秘书的手账拼出顺序吧！'); return; }
+        f.blocks = true;
+        game.add('四色积木');
+        game.say('yigao', '钻进床底找到四块彩色积木啦！按照片顺序（红→黄→蓝→绿）摆到窗台试试。');
+        game.render();
+        return;
+      }
+      if (h === 'door') {
+        if (f.door) { win(); return; }
+        if (!f.placed) { game.say('secretary', '后面的门被机关锁住了，得先集齐线索拿到门闩销，再解开四位密码。'); return; }
+        openDoorDial(false);
       }
     }
   });
-}
-function openDial(){
-  const tags=[['红','#e2694f'],['黄','#e8b84b'],['蓝','#5b93c9'],['绿','#6cab78']];
-  showModal(
-    '<h3>后面的门 · 四位密码转盘 <span class="em">机关锁</span></h3>'+
-    '<p class="note">按照片顺序（红 → 黄 → 蓝 → 绿），数一数这间屋子里对应颜色的物件各有几件，再拨动转盘。</p>'+
-    '<div class="dial-wrap">'+tags.map((t,i)=>
-      '<div class="dial"><button class="up" data-d="'+i+'" data-v="1">▲</button>'+
-      '<input class="digit" id="d'+i+'" maxlength="1" inputmode="numeric" value="0">'+
-      '<button class="down" data-d="'+i+'" data-v="-1">▼</button>'+
-      '<div class="color-tag" style="background:'+t[1]+'">'+t[0]+'</div></div>').join('')+'</div>'+
-    '<div class="pin-box"><img src="assets/props/pin.png" alt=""><span>门闩销：需插入侧边插槽才能转动机关</span>'+
-      '<button class="btn" id="pinBtn">插入门闩销</button></div>'+
-    '<div class="row" style="justify-content:flex-end"><button class="btn" id="dclose">再等等</button>'+
-      '<button class="btn btn-primary" id="dok">试着开门</button></div>'
-  );
-  let pin=false;
-  document.getElementById('pinBtn').onclick=e=>{
-    pin=!pin;e.target.textContent=pin?'已插入 ✓':'插入门闩销';
-    e.target.className=pin?'btn btn-primary':'btn';
-  };
-  document.getElementById('dclose').onclick=closeModal;
-  document.querySelectorAll('.dial .up,.dial .down').forEach(b=>b.onclick=()=>{
-    const inp=document.getElementById('d'+b.dataset.d);
-    let v=(parseInt(inp.value,10)||0)+parseInt(b.dataset.v,10);
-    inp.value=(v+10)%10;
-  });
-  document.querySelectorAll('.digit').forEach(el=>el.addEventListener('input',()=>{
-    el.value=el.value.replace(/[^0-9]/g,'').slice(0,1);
-    const n=el.nextElementSibling;if(el.value.length===1&&n&&n.classList.contains('digit'))n.focus();
-  }));
-  document.getElementById('dok').onclick=()=>{
-    const code=[0,1,2,3].map(i=>document.getElementById('d'+i).value).join('');
-    if(code==='3241'&&pin){closeModal();s.flags.door=true;render();win();}
-    else say('secretary',!pin?'门闩销还没插上哦～':'再数一遍试试，不着急～');
-  };
-}
-function win(){
-  showModal('<div class="win"><img class="medal" src="assets/props/badge.png" alt="">'+
-    '<div><span class="stamp">获得 · 暗室徽章</span></div>'+
-    '<h3 style="justify-content:center">后面的门开啦！</h3>'+
-    '<img class="passage" src="assets/hidden_passage.jpg" alt="门后的隐藏石阶通道">'+
-    '<p>依高：「门开啦！后面居然是往下的石阶……」</p>'+
-    '<p>依依：「光是从更深处透出来的，我们一起去看看？」（悄悄握紧了朋友的手）</p>'+
-    '<p>秘书低头打勾、抬头微笑：「春季记录 · 暗室通过。下一扇门，在餐厅下面。」</p>'+
-    '<div class="row" style="justify-content:center"><a class="btn btn-primary" href="level2.html">进入下一关 →</a>'+
-    '<button class="btn" id="again">再玩一次</button>'+
-    '<button class="btn" id="stay">留在房间</button></div></div>');
-  document.getElementById('again').onclick=init;
-  document.getElementById('stay').onclick=closeModal;
-}
-// 轻量花瓣装饰
-function petals(){
-  const colors=['#f6c4c9','#f9d9b5','#e8d0e8'];
-  for(let i=0;i<7;i++){
-    const d=document.createElement('div');d.className='petal';
-    d.style.cssText='left:'+(Math.random()*100)+'%;width:'+(7+Math.random()*6)+'px;height:'+(10+Math.random()*7)+
-      'px;background:'+colors[i%3]+';border-radius:80% 0 80% 0;animation-duration:'+(15+Math.random()*12)+
-      's;animation-delay:-'+(Math.random()*18)+'s';
-    document.body.appendChild(d);
-  }
-}
-petals();
-init();
+})();
 </script>
 </body>
 </html>

@@ -1,0 +1,27 @@
+# 编辑器与画布工具临时文件
+*.miora
+*.swp
+*.swo
+*~
+.vscode/
+.idea/
+
+# 操作系统元数据
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# 打包与临时产物
+*.zip
+*.tar.gz
+*.7z
+dist/
+build/
+tmp/
+temp/
+
+# Node / Python 本地依赖与缓存（如后续引入构建脚本）
+node_modules/
+__pycache__/
+*.pyc
+.venv/
